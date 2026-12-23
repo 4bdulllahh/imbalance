@@ -447,7 +447,7 @@ export function Deals() {
 const dealName = (d: Deal) =>
   `${d.marketHashName}${d.version ? ` (${d.version})` : ""}`;
 
-function DealCard({
+export function DealCard({
   deal: d,
   index,
   onOpen,
@@ -500,7 +500,7 @@ function DealCard({
   );
 }
 
-function DealDetail({
+export function DealDetail({
   deal: d,
   market,
   onClose,

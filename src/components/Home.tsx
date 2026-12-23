@@ -4,16 +4,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DEFAULT_PREFS, HOMES, type HomeChoice } from "@/lib/prefs";
 import { PATH_STEPS, pathProgress, type PathStep } from "@/lib/path";
+import type { Deal } from "@/lib/deals";
+import type { Progress, ReadyTradeUp } from "@/lib/progress";
 import type { ScanContract } from "@/lib/scan";
 import type { NextStep } from "@/lib/timeline";
 import type { Holding, Portfolio } from "@/lib/tracker";
 import { AskAi } from "./AskAi";
 import { CardSkeleton, ContractCard } from "./ContractCard";
 import { ContractDetail } from "./ContractDetail";
+import { DealCard, DealDetail } from "./Deals";
 import { CountUp } from "./CountUp";
 import { useMoney } from "./Money";
 import { PlainSearch } from "./PlainSearch";
 import { usePrices } from "./Prices";
+import { ProfitChart } from "./Progress";
 import { Setup } from "./Setup";
 import { Term } from "./Term";
 import { NextSteps } from "./Tracker";
@@ -33,6 +37,8 @@ type TrackerData = {
   portfolio: Portfolio;
   steps: NextStep[];
   comeBackAt: number | null;
+  ready: ReadyTradeUp[];
+  progress: Progress;
 };
 
 export function Home() {
@@ -56,15 +62,15 @@ export function Home() {
 
   if (!prefs.ready) return <CardSkeleton big />;
   if (!prefs.setupDone) return <Setup />;
-  const steps = tracker && (
-    <NextSteps steps={tracker.steps} comeBackAt={tracker.comeBackAt} />
-  );
+  const steps = tracker && <NextSteps {...tracker} />;
   return (
     <div className="space-y-6">
       {prefs.home === "pick" && (
         <>
+          {(tracker?.ready.length ?? 0) > 0 && steps}
           <PickHome onOpen={setSelected} />
-          {steps}
+          {tracker?.ready.length === 0 && steps}
+          <TodaysDeals />
         </>
       )}
       {prefs.home === "budget" && (
@@ -99,7 +105,7 @@ export function Home() {
         </section>
       )}
 
-      <Field label="What Home shows" className="ml-auto w-52">
+      <Field label="What Home shows" className="ml-auto w-64">
         <HomePicker />
       </Field>
 
@@ -146,7 +152,7 @@ function PickHome({ onOpen }: { onOpen: Open }) {
     <>
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">
-          Best trade-up right now
+          Today&apos;s best trade-up
         </h1>
         <p className="text-sm text-muted">
           {budgetCents
@@ -188,6 +194,54 @@ function PickHome({ onOpen }: { onOpen: Open }) {
         </>
       )}
     </>
+  );
+}
+
+/** The three best deals of the day, only ones that sell every day. */
+function TodaysDeals() {
+  const { status, busy } = usePrices();
+  const { budgetCents } = usePrefs();
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [open, setOpen] = useState<Deal | null>(null);
+  const synced = busy === null ? status?.pricesSyncedAt : null;
+  useEffect(() => {
+    if (!synced) return;
+    const ctrl = new AbortController();
+    fetch(
+      `/api/deals?minVolume=30${budgetCents ? `&max=${budgetCents / 100}` : ""}`,
+      { signal: ctrl.signal },
+    )
+      .then((r) => r.json() as Promise<{ deals?: Deal[] }>)
+      .then((r) => setDeals((r.deals ?? []).slice(0, 3)))
+      .catch(() => {
+        // An extra on this page: without it Home still works, and Deals shows the error.
+      });
+    return () => ctrl.abort();
+  }, [synced, budgetCents]);
+  if (!deals.length) return null;
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-bold">Today&apos;s best deals</h2>
+        <Link href="/deals" className="text-sm text-accent underline">
+          See all deals
+        </Link>
+      </div>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {deals.map((d, i) => (
+          <li key={`${d.marketHashName}|${d.version}`} className="min-w-0">
+            <DealCard deal={d} index={i} onOpen={() => setOpen(d)} />
+          </li>
+        ))}
+      </ul>
+      {open && (
+        <DealDetail
+          deal={open}
+          market="skinport"
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </section>
   );
 }
 
@@ -265,6 +319,9 @@ function MoneyHome({ tracker }: { tracker: TrackerData | null }) {
           </div>
         ))}
       </dl>
+      <div className="mt-5">
+        <ProfitChart points={tracker.progress.profit} />
+      </div>
       <Link href="/tracker" className="btn mt-5 inline-block">
         Open My skins
       </Link>
@@ -347,7 +404,7 @@ function PathHome({
           </li>
         ))}
       </ol>
-      <NextSteps steps={tracker.steps} comeBackAt={tracker.comeBackAt} />
+      <NextSteps {...tracker} />
       {(current === "buy" || current === null) && (
         <BestGrid onOpen={onOpen} count={3} />
       )}

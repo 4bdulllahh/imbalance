@@ -6,6 +6,8 @@ import type { Holding, Portfolio, Settings } from "@/lib/tracker";
 import type { NextStep } from "@/lib/timeline";
 import { MARKETPLACES, type MarketplaceId } from "@/lib/fees";
 import { useMoney } from "./Money";
+import type { Progress, ReadyTradeUp } from "@/lib/progress";
+import { ProgressPanel } from "./Progress";
 import { ResultCard } from "./ResultCard";
 import { CountUp } from "./CountUp";
 import { Modal, SkinImage, SkinName } from "./ui";
@@ -25,6 +27,8 @@ type Data = {
   portfolio: Portfolio;
   steps: NextStep[];
   comeBackAt: number | null;
+  ready: ReadyTradeUp[];
+  progress: Progress;
 };
 
 const day = (ms: number) =>
@@ -36,6 +40,8 @@ const day = (ms: number) =>
 // "sv" writes dates as YYYY-MM-DD in local time, so it is right after midnight too.
 const today = () => new Date().toLocaleDateString("sv");
 
+export const TRACKER_CHANGED = "imbalance-tracker";
+
 async function post(body: unknown): Promise<Record<string, unknown>> {
   const res = await fetch("/api/tracker", {
     method: "POST",
@@ -46,6 +52,8 @@ async function post(body: unknown): Promise<Record<string, unknown>> {
     error?: string;
   };
   if (!res.ok) throw new Error(json.error ?? "That didn't work. Try again.");
+  // The menu counts what is ready.
+  window.dispatchEvent(new Event(TRACKER_CHANGED));
   return json;
 }
 
@@ -157,7 +165,7 @@ export function Tracker() {
         ))}
       </dl>
 
-      <NextSteps steps={data.steps} comeBackAt={data.comeBackAt} />
+      <NextSteps {...data} />
 
       <details className="panel p-4" open={held.length === 0 || undefined}>
         <summary className="cursor-pointer font-semibold">
@@ -263,6 +271,8 @@ export function Tracker() {
         />
       </section>
 
+      {data.holdings.length > 0 && <ProgressPanel progress={data.progress} />}
+
       {past.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">History</h2>
@@ -287,8 +297,11 @@ export function Tracker() {
                         <span
                           className={tone((h.soldNetCents ?? 0) - h.costCents)}
                         >
-                          Sold for {money(h.soldCents)} on {h.soldOn}, kept{" "}
-                          {money(h.soldNetCents)} (
+                          Sold for {money(h.soldCents)} on{" "}
+                          {MARKETPLACES[h.soldOn as MarketplaceId]?.label ??
+                            h.soldOn}
+                          , kept {money(h.soldNetCents)} (
+                          {(h.soldNetCents ?? 0) > h.costCents && "+"}
                           {money((h.soldNetCents ?? 0) - h.costCents)})
                         </span>
                       )}
@@ -468,9 +481,11 @@ function HoldingGroup({
 export function NextSteps({
   steps,
   comeBackAt,
+  ready,
 }: {
   steps: NextStep[];
   comeBackAt: number | null;
+  ready: ReadyTradeUp[];
 }) {
   const { money } = useMoney();
   if (steps.length === 0) return null;
@@ -492,6 +507,17 @@ export function NextSteps({
   return (
     <section className="panel p-4">
       <h2 className="font-semibold">Next steps</h2>
+      {ready.map((r) => (
+        <p
+          key={r.rarity + r.stattrak}
+          className="mt-2 rounded-xl border border-accent bg-accent/10 p-3 text-sm"
+        >
+          <strong>You can do a trade-up now.</strong> You hold {r.count}{" "}
+          unlocked {r.stattrak && "StatTrak "}
+          {r.rarity} skins. If you bought them for one, do it in CS2, then
+          record it under My skins.
+        </p>
+      ))}
       {comeBackAt && (
         <p className="mt-1 text-sm">
           Come back on <strong>{day(comeBackAt)}</strong>, when your next item

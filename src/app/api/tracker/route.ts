@@ -19,6 +19,8 @@ import {
   saveSettings,
   settingsSchema,
 } from "@/lib/tracker";
+import { practiceState } from "@/lib/practice";
+import { progress, readyTradeUps } from "@/lib/progress";
 import { nextSteps } from "@/lib/timeline";
 import { errorResponse, forbidden } from "../errors";
 
@@ -39,12 +41,15 @@ export async function GET() {
       volume30d,
     };
   });
+  const now = Date.now();
   const values = new Map(holdings.map((h) => [h.id, h.valueCents]));
   return Response.json({
     holdings,
     settings,
     portfolio: portfolio(holdings, (h) => values.get(h.id) ?? null),
-    ...nextSteps(holdings, Date.now()),
+    ...nextSteps(holdings, now),
+    ready: readyTradeUps(holdings, now),
+    progress: progress(holdings, practiceState(db).runs.length),
   });
 }
 

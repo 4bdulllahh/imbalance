@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { KeysModal, openKeys } from "./KeysModal";
 import { CurrencyPicker } from "./Money";
 import { PriceAge } from "./Prices";
 import { SkinSearch } from "./SkinSearch";
+import { TRACKER_CHANGED } from "./Tracker";
 
 const LINKS = [
   { href: "/", label: "Home", icon: "home" },
@@ -24,8 +25,49 @@ function toggleTheme() {
   } catch {}
 }
 
+/** How many things under My skins can be done now: sales that pay, and full trade-ups. */
+function useReadyCount(path: string) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const load = () =>
+      fetch("/api/tracker")
+        .then(
+          (r) =>
+            r.json() as Promise<{
+              steps: { kind: string; marketHashName: string }[];
+              ready: unknown[];
+            }>,
+        )
+        .then((t) =>
+          setCount(
+            new Set(
+              t.steps
+                .filter((s) => s.kind === "sell")
+                .map((s) => s.marketHashName),
+            ).size + t.ready.length,
+          ),
+        )
+        .catch(() => setCount(0));
+    void load();
+    window.addEventListener(TRACKER_CHANGED, load);
+    return () => window.removeEventListener(TRACKER_CHANGED, load);
+  }, [path]);
+  return count;
+}
+
+function ReadyBadge({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <span className="num rounded-full bg-accent px-1.5 text-xs leading-4 text-black">
+      {count}
+      <span className="sr-only"> ready</span>
+    </span>
+  );
+}
+
 export function Header() {
   const path = usePathname();
+  const ready = useReadyCount(path);
   return (
     <>
       <header className="site-header sticky top-0 z-20 border-b border-line bg-panel/90 backdrop-blur-md">
@@ -50,7 +92,8 @@ export function Header() {
                     : "text-muted hover:text-text"
                 }`}
               >
-                {l.label}
+                {l.label}{" "}
+                {l.href === "/tracker" && <ReadyBadge count={ready} />}
               </Link>
             ))}
           </nav>
@@ -81,7 +124,14 @@ export function Header() {
               path === l.href ? "text-accent" : "text-muted"
             }`}
           >
-            <Icon name={l.icon} />
+            <span className="relative">
+              <Icon name={l.icon} />
+              {l.href === "/tracker" && (
+                <span className="absolute -top-1 left-4 flex">
+                  <ReadyBadge count={ready} />
+                </span>
+              )}
+            </span>
             {l.label}
           </Link>
         ))}
