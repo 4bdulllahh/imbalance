@@ -60,6 +60,11 @@ describe("readyTradeUps", () => {
     expect(readyTradeUps(many(9), 5)).toEqual([]);
     expect(readyTradeUps(many(5, { rarity: "Covert" }), 5)).toHaveLength(1);
   });
+  it("counts Souvenir skins as normal ones, but not for knives", () => {
+    const sv = { marketHashName: "Souvenir A (Field-Tested)" };
+    expect(readyTradeUps([...many(6), ...many(4, sv)], 5)).toHaveLength(1);
+    expect(readyTradeUps(many(5, { ...sv, rarity: "Covert" }), 5)).toEqual([]);
+  });
   it("never mixes StatTrak with normal, or counts knives", () => {
     const st = many(5, { marketHashName: "StatTrak™ A (Field-Tested)" });
     expect(readyTradeUps([...many(5), ...st], 5)).toEqual([]);

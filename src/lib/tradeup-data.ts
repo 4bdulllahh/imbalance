@@ -15,6 +15,15 @@ export type Variant = "normal" | "stattrak";
  */
 const NOT_LIMITED = " AND sc.collection_id NOT LIKE 'collection-set-xpshop-%'";
 
+/**
+ * Souvenir skins go in next to normal ones since Valve's update of 2026-05-22, and the result
+ * is always a normal skin. Kept out of Covert (knife) trade-ups: the notes don't mention those.
+ */
+const inputVariants = (tier: Tier, variant: Variant, souvenir: number) =>
+  variant === "normal" && souvenir && tier !== "Covert"
+    ? (["normal", "souvenir"] as const)
+    : ([variant] as const);
+
 type PriceRow = {
   market_hash_name: string;
   version: string;
@@ -71,6 +80,7 @@ type SkinRow = {
   max_float: number | null;
   wears: string;
   collection_id: string;
+  souvenir: number;
 };
 
 /** Everything the finder needs for one tier: input options, outcome pools and a price lookup. */
@@ -123,7 +133,7 @@ export function loadTierData(
   } else {
     const rows = db
       .prepare(
-        `SELECT s.id, s.name, s.image, s.min_float, s.max_float, s.wears, sc.collection_id
+        `SELECT s.id, s.name, s.image, s.min_float, s.max_float, s.wears, s.souvenir, sc.collection_id
          FROM skins s JOIN skin_collections sc ON sc.skin_id = s.id
          WHERE s.rarity_name = ?${st}${NOT_LIMITED}`,
       )
@@ -164,7 +174,7 @@ export function loadTierData(
 
   const inputRows = db
     .prepare(
-      `SELECT s.id, s.name, s.image, s.min_float, s.max_float, s.wears, sc.collection_id
+      `SELECT s.id, s.name, s.image, s.min_float, s.max_float, s.wears, s.souvenir, sc.collection_id
        FROM skins s JOIN skin_collections sc ON sc.skin_id = s.id
        WHERE s.rarity_name = ?${st}${NOT_LIMITED}`,
     )
@@ -177,8 +187,9 @@ export function loadTierData(
       r.max_float == null
     )
       continue;
-    for (const wear of JSON.parse(r.wears) as WearName[]) {
-      const name = marketHashName(r.name, wear, variant);
+    const variants = inputVariants(tier, variant, r.souvenir);
+    for (const [wear, v] of wearsOf(r, variants)) {
+      const name = marketHashName(r.name, wear, v);
       const p = prices.get(`${name}|`);
       if (!p || p.min_cents == null || p.quantity === 0) continue;
       const w = WEARS.findIndex((x) => x.name === wear);
@@ -186,7 +197,7 @@ export function loadTierData(
       const worst = Math.min(r.max_float, WEARS[w].max - 1e-6);
       options.push({
         skinId: r.id,
-        skinName: r.name,
+        skinName: v === "souvenir" ? `Souvenir ${r.name}` : r.name,
         image: r.image,
         collectionId: r.collection_id,
         wear,
@@ -201,7 +212,7 @@ export function loadTierData(
   }
 
   const owned = includeOwned
-    ? ownedOptions(db, inputRows, variant, prices)
+    ? ownedOptions(db, tier, inputRows, variant, prices)
     : [];
   return {
     options: [...cheapestPerCollectionWear(options), ...owned],
@@ -210,6 +221,11 @@ export function loadTierData(
     volume30d,
   };
 }
+
+const wearsOf = <V>(r: SkinRow, variants: readonly V[]) =>
+  (JSON.parse(r.wears) as WearName[]).flatMap((wear) =>
+    variants.map((v) => [wear, v] as const),
+  );
 
 /** Keeps only the cheapest skin per collection and wear: the others never win. */
 function cheapestPerCollectionWear(options: InputOption[]): InputOption[] {
@@ -228,6 +244,7 @@ function cheapestPerCollectionWear(options: InputOption[]): InputOption[] {
  */
 function ownedOptions(
   db: DatabaseSync,
+  tier: Tier,
   skins: SkinRow[],
   variant: Variant,
   prices: Map<string, PriceRow>,
@@ -248,8 +265,9 @@ function ownedOptions(
   const options: InputOption[] = [];
   for (const r of skins) {
     if (r.min_float == null || r.max_float == null) continue;
-    for (const wear of JSON.parse(r.wears) as WearName[]) {
-      const name = marketHashName(r.name, wear, variant);
+    const variants = inputVariants(tier, variant, r.souvenir);
+    for (const [wear, v] of wearsOf(r, variants)) {
+      const name = marketHashName(r.name, wear, v);
       const floats = groups.get(name);
       if (!floats) continue;
       const w = WEARS.findIndex((x) => x.name === wear);
@@ -262,7 +280,7 @@ function ownedOptions(
       const paid = costs.get(name)!;
       options.push({
         skinId: r.id,
-        skinName: r.name,
+        skinName: v === "souvenir" ? `Souvenir ${r.name}` : r.name,
         image: r.image,
         collectionId: r.collection_id,
         wear,

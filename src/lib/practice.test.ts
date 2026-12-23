@@ -10,12 +10,12 @@ import {
 } from "./practice";
 
 /** One Restricted skin that trades up to a $20 or a $1 Classified skin. */
-function setup(costDollars: number) {
+function setup(costDollars: number, souvenirCents?: number) {
   const db = openDb(":memory:");
   db.exec("INSERT INTO collections (id, name) VALUES ('c', 'C')");
   const skin = db.prepare(
     `INSERT INTO skins (id, name, rarity_id, rarity_name, min_float, max_float, stattrak, souvenir, wears)
-     VALUES (?, ?, ?, ?, 0, 1, 0, 0, '["Field-Tested"]')`,
+     VALUES (?, ?, ?, ?, 0, 1, 0, 1, '["Field-Tested"]')`,
   );
   const link = db.prepare(
     "INSERT INTO skin_collections (skin_id, collection_id) VALUES (?, 'c')",
@@ -33,6 +33,7 @@ function setup(costDollars: number) {
     link.run(id);
     price.run(`${id} (Field-Tested)`, cents);
   }
+  if (souvenirCents) price.run("Souvenir In (Field-Tested)", souvenirCents);
   const input: PracticeInput = {
     tier: "Restricted",
     market: "csfloat",
@@ -76,6 +77,14 @@ describe("practice money", () => {
     });
     resetPractice(db);
     expect(practiceState(db).balanceCents).toBe(PRACTICE_START_CENTS);
+  });
+  it("takes a cheaper Souvenir skin and gives a normal one back", () => {
+    const { db, input } = setup(1, 40);
+    const items = [
+      { ...input.items[0], marketHashName: "Souvenir In (Field-Tested)" },
+    ];
+    const run = runPractice(db, { ...input, items }, 0, 1);
+    expect(run).toMatchObject({ item: "Good", costCents: 400, netCents: 1960 });
   });
   it("can't spend more than it has, or invent a skin or its count", () => {
     const { db, input } = setup(11);

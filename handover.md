@@ -86,7 +86,8 @@ next to it.
 - **GET routes that read the DB use the request or `await connection()`**, otherwise
   `cacheComponents` may prerender them at build time.
 - **Don't call `Date.now()` during render** of a prerendered page: the build fails.
-- **Souvenir skins can't go into trade-ups.** Covert trade-ups give an item from the
+- **Souvenir skins go into trade-ups as normal ones** (Valve notes, 2026-05-22), and the result
+  is never Souvenir. They stay out of Covert (knife) trade-ups: Valve doesn't mention those. Covert trade-ups give an item from the
   collection's `rare_pool` (43 collections have one).
 
 ## Checking your work
@@ -156,6 +157,8 @@ show the chance and size of a loss, never fake urgency.
 | M33 | Progress: milestones, profit chart, daily pick, reminders in the app        | M    | ✅ done |
 | M34 | AI: hidden without a key, one search box with one                           | S    | ✅ done |
 | M35 | Final pass: accessibility, 390 px, security headers, README, screenshots    | M    | ✅ done |
+| M36 | Souvenir skins in trade-ups, as Valve allows since 2026-05-22               | S    | ✅ done |
+| M37 | Pattern prices from real sales: Case Hardened, Heat Treated, Fades          | M    | todo    |
 
 ## Current state
 
@@ -182,8 +185,6 @@ show the chance and size of a loss, never fake urgency.
     `tradeup-data.ts`): Desert Eagle Heat Treated, M4A1-S and XM1014 Solitude, AK-47
     Aphrodite. They showed up as "100% profit". **Open question for the owner:** does CS2
     accept them in a contract?
-  - **Open question:** some 2026 guides say Souvenir skins can now be used in trade-ups. The
-    app still leaves them out. Check in CS2 before changing it.
   - **Styles:** component classes are in `@layer components`, so Tailwind classes override
     them. Page motion is `src/app/template.tsx` plus the end of `globals.css`.
   - **Check CSS changes with `npm start`.** The dev server kept serving old CSS on this PC until

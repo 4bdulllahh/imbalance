@@ -69,8 +69,10 @@ export function readyTradeUps(
   for (const h of holdings) {
     if (h.status !== "holding" || h.tradableAt > now || !isTier(h.rarity))
       continue;
-    // Knives, gloves and Souvenir skins don't go in.
-    if (/^(★|Souvenir )/.test(h.marketHashName)) continue;
+    // Knives and gloves don't go in, and Souvenir skins not into a knife trade-up.
+    if (h.marketHashName.startsWith("★")) continue;
+    if (h.rarity === "Covert" && h.marketHashName.startsWith("Souvenir "))
+      continue;
     const stattrak = h.marketHashName.startsWith("StatTrak™ ");
     const key = `${h.rarity}|${stattrak}`;
     const g = groups.get(key) ?? { rarity: h.rarity, stattrak, count: 0 };
