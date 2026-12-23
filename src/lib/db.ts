@@ -156,6 +156,20 @@ const MIGRATIONS: string[] = [
     chance REAL NOT NULL
   );
   `,
+  // v5: sales with their pattern number (CSFloat), for pattern prices.
+  `
+  CREATE TABLE pattern_sales (
+    id TEXT PRIMARY KEY,
+    market_hash_name TEXT NOT NULL,
+    pattern INTEGER NOT NULL,
+    tag TEXT,
+    price_cents INTEGER NOT NULL,
+    normal_cents INTEGER NOT NULL,
+    extras_cents INTEGER NOT NULL,
+    sold_at INTEGER NOT NULL
+  );
+  CREATE INDEX pattern_sales_item ON pattern_sales (market_hash_name, sold_at);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

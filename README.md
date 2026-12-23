@@ -27,6 +27,9 @@ on your PC.
 | **My skins**  | What you bought, traded up and sold, what it is worth after fees, when each skin unlocks, your progress and profit chart, and a backup                                    |
 | **Practice**  | $100 of fake money to try trade-ups at today's real prices and odds                                                                                                       |
 
+On Case Hardened, Heat Treated and Fade skins, the pattern can matter more than the wear. Search
+the skin, type your pattern number and see what similar ones really sold for.
+
 Search any skin from the top of every page for its prices per wear, float range, charts and
 listings. Tap an underlined word like "float" to see what it means. Prices show in your
 currency, in a dark or light theme.

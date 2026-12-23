@@ -40,5 +40,9 @@ export const GLOSSARY = {
     word: "Fee",
     text: "What the marketplace keeps when you sell: Steam about 13%, Skinport 8%, CSFloat 2%. Every profit shown already has it taken off.",
   },
+  pattern: {
+    word: "Pattern number",
+    text: "A number from 0 to 1000 that decides how the paint sits on a skin. CS2 calls it Pattern Template: inspect your skin and open the info icon. On a few finishes, rare ones sell for far more.",
+  },
 } as const;
 export type GlossaryKey = keyof typeof GLOSSARY;

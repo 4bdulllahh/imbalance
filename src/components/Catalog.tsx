@@ -3,12 +3,14 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { SkinSort, SkinSummary, WearPrice } from "@/lib/queries";
-import type { Listing } from "@/lib/prices/csfloat";
+import type { PricedListing } from "@/app/api/listings/route";
 import { TIERS } from "@/lib/tradeup";
+import { patternKind } from "@/lib/patterns";
 import { nameColor } from "@/lib/rarity";
 import { useMoney } from "./Money";
 import { PriceHistory } from "./PriceHistory";
 import { FloatBadges } from "./FloatBadges";
+import { PatternPrice } from "./PatternPrice";
 import { SkinImage, Field, Modal, numeric, SkinName } from "./ui";
 
 type SearchResult = {
@@ -218,6 +220,23 @@ function CatalogList({ initialQuery }: { initialQuery: string }) {
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted">Skins where the pattern adds value:</span>
+        {["Case Hardened", "Heat Treated", "Fade", "Marble Fade"].map((q) => (
+          <button
+            key={q}
+            className="btn px-3 py-1"
+            aria-pressed={f.q === `| ${q}`}
+            onClick={() => {
+              setF({ ...EMPTY, q: `| ${q}` });
+              setPage(1);
+            }}
+          >
+            {q}
+          </button>
+        ))}
+      </div>
+
       {error && <p className="text-sm text-bad">{error}</p>}
       {result && (
         <p className="text-sm text-muted">
@@ -373,7 +392,9 @@ export function SkinDetail({
                       <th className="font-normal">Lowest</th>
                       <th className="font-normal">7d median</th>
                       <th className="font-normal">Sold 7d</th>
-                      <th />
+                      <th>
+                        <span className="sr-only">Actions</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -414,6 +435,20 @@ export function SkinDetail({
               </div>
             </div>
           </div>
+          {chartFor && patternKind(chartFor) && (
+            <PatternPrice
+              name={chartFor}
+              names={[
+                ...new Set([
+                  chartFor,
+                  ...detail.prices
+                    .filter((p) => p.minCents != null)
+                    .map((p) => p.marketHashName),
+                ]),
+              ]}
+              onName={setChartFor}
+            />
+          )}
           {chartFor && (
             <div className="mt-5">
               <h3 className="mb-2 font-semibold">{chartFor}</h3>
@@ -445,14 +480,15 @@ function Listings({
 }) {
   const { money } = useMoney();
   const [state, setState] = useState<{
-    listings?: Listing[];
+    listings?: PricedListing[];
     error?: string;
   } | null>(null);
 
   useEffect(() => {
     fetch(`/api/listings?name=${encodeURIComponent(name)}`)
       .then(
-        (r) => r.json() as Promise<{ listings?: Listing[]; error?: string }>,
+        (r) =>
+          r.json() as Promise<{ listings?: PricedListing[]; error?: string }>,
       )
       .then(setState)
       .catch(() => setState({ error: "Could not load listings." }));
@@ -477,7 +513,9 @@ function Listings({
               <th className="py-1 font-normal">Price</th>
               <th className="font-normal">Float</th>
               <th className="font-normal">Pattern</th>
-              <th />
+              <th>
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -498,7 +536,16 @@ function Listings({
                   {l.float?.toFixed(6) ?? "-"}
                   <FloatBadges float={l.float} min={minFloat} max={maxFloat} />
                 </td>
-                <td>{l.paintSeed ?? "-"}</td>
+                <td>
+                  {l.paintSeed ?? "-"}
+                  {l.look && <span className="text-muted">, {l.look}</span>}
+                  {l.worthCents != null &&
+                    l.worthCents > l.priceCents * 1.1 && (
+                      <span className="block text-xs text-good">
+                        Similar ones sold for about {money(l.worthCents)}
+                      </span>
+                    )}
+                </td>
                 <td className="text-right">
                   <a
                     className="text-accent underline"

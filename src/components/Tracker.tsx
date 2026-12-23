@@ -8,6 +8,7 @@ import { MARKETPLACES, type MarketplaceId } from "@/lib/fees";
 import { useMoney } from "./Money";
 import type { Progress, ReadyTradeUp } from "@/lib/progress";
 import { ProgressPanel } from "./Progress";
+import { PatternHint } from "./PatternPrice";
 import { ResultCard } from "./ResultCard";
 import { CountUp } from "./CountUp";
 import { Modal, SkinImage, SkinName } from "./ui";
@@ -328,6 +329,9 @@ export function Tracker() {
             netCents={made.valueCents}
             costCents={made.costCents}
           />
+          <div className="mt-4 text-center">
+            <PatternHint name={made.marketHashName} />
+          </div>
         </Modal>
       )}
 
@@ -410,6 +414,7 @@ function HoldingGroup({
               </span>
             )}
           </div>
+          <PatternHint name={first.marketHashName} />
         </div>
         <div className="text-right text-sm">
           <div>

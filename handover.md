@@ -69,7 +69,7 @@ next to it.
 
 ## Data and storage
 
-- `data/imbalance.db` (gitignored). Schema v4 (v2 `holdings`, v3 `daily_history`, v4 `practice_runs`). New tables or columns: add an entry to
+- `data/imbalance.db` (gitignored). Schema v5 (v2 `holdings`, v3 `daily_history`, v4 `practice_runs`, v5 `pattern_sales`). New tables or columns: add an entry to
   `MIGRATIONS` in `src/lib/db.ts`, never edit an old one.
 - Money is integer USD cents. Skinport `version` (Doppler phase) is part of price keys.
 - `price_snapshots`: ~15k rows every 6 h, thinned on each snapshot to one a day after 7 days
@@ -158,10 +158,19 @@ show the chance and size of a loss, never fake urgency.
 | M34 | AI: hidden without a key, one search box with one                           | S    | ✅ done |
 | M35 | Final pass: accessibility, 390 px, security headers, README, screenshots    | M    | ✅ done |
 | M36 | Souvenir skins in trade-ups, as Valve allows since 2026-05-22               | S    | ✅ done |
-| M37 | Pattern prices from real sales: Case Hardened, Heat Treated, Fades          | M    | todo    |
+| M37 | Pattern prices from real sales: Case Hardened, Heat Treated, Fades          | M    | ✅ done |
 
 ## Current state
 
+- **M36 and M37 (2026-12-24):** Souvenir inputs, and pattern prices.
+  - `prices/csfloat-sales.ts` reads CSFloat's public sales (40 newest per market name, no key,
+    no filters) at most once an hour per item, and keeps them 180 days in `pattern_sales`.
+  - `patterns.ts` `estimatePattern`: the middle of the closest 3 to 7 sales, as a multiple of
+    the normal price. Fewer than 3 gives no price, on purpose. Sales where stickers are over
+    10% of the price are ignored. Each wear is priced alone: a pattern worth 45x in
+    Field-Tested can be worth 4x in Factory New.
+  - Scores come from `fade.ts` (maths) and `data/blue.json` (sources in `data/NOTICE.md`).
+    Marble Fade has no free data, so it only shows sales. Patterns are not in trade-up maths.
 - **The overhaul, M20 to M35 (2026-12-24), is done.** No milestone is planned after it: ask
   the owner what's next, or take one from `docs/roadmap.md`.
   - **Practice** (`src/lib/practice.ts`, table `practice_runs`): the server rolls with
