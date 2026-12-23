@@ -13,6 +13,9 @@ const browser = await chromium
 const page = await browser.newPage({ viewport: { width, height: 900 } });
 const light = flags.includes("--light");
 await page.addInitScript((light) => {
+  // Skip the first-visit questions.
+  if (!localStorage.getItem("imbalance-prefs"))
+    localStorage.setItem("imbalance-prefs", '{"setupDone":true}');
   if (light) localStorage.setItem("imbalance-theme", "light");
 }, light);
 // networkidle never fires while the dev server keeps a live connection open.

@@ -7,6 +7,7 @@ import { formatAgo } from "@/lib/format";
 import { HomePicker } from "./Home";
 import { usePrices } from "./Prices";
 import { Field } from "./ui";
+import { savePrefs } from "./usePrefs";
 
 const FIELDS: {
   key: keyof ApiLimits;
@@ -112,6 +113,13 @@ export function Settings() {
           <Field label="What Home shows" className="max-w-60">
             <HomePicker />
           </Field>
+          <Link
+            href="/"
+            className="btn mt-3 inline-block"
+            onClick={() => savePrefs({ setupDone: false })}
+          >
+            Answer the first questions again
+          </Link>
         </div>
         <div>
           <h2 className="font-semibold">Skin list</h2>

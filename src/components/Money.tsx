@@ -79,7 +79,7 @@ export function MoneyProvider({ children }: { children: ReactNode }) {
 
 export const useMoney = () => useContext(MoneyContext);
 
-export function CurrencyPicker() {
+export function CurrencyPicker({ id = "currency" }: { id?: string }) {
   const { currency, setCurrency, rates } = useMoney();
   const all = Object.keys(rates).sort();
   const options = [
@@ -88,11 +88,11 @@ export function CurrencyPicker() {
   ];
   return (
     <>
-      <label className="sr-only" htmlFor="currency">
+      <label className="sr-only" htmlFor={id}>
         Currency
       </label>
       <select
-        id="currency"
+        id={id}
         className="input"
         value={currency}
         onChange={(e) => setCurrency(e.target.value)}

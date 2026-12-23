@@ -14,6 +14,7 @@ import { CountUp } from "./CountUp";
 import { useMoney } from "./Money";
 import { PlainSearch } from "./PlainSearch";
 import { usePrices } from "./Prices";
+import { Setup } from "./Setup";
 import { Term } from "./Term";
 import { NextSteps } from "./Tracker";
 import { Field, numeric } from "./ui";
@@ -92,6 +93,7 @@ export function Home() {
   }, [loads]);
 
   if (!prefs.ready) return <CardSkeleton big />;
+  if (!prefs.setupDone) return <Setup />;
   const steps = tracker && (
     <NextSteps steps={tracker.steps} comeBackAt={tracker.comeBackAt} />
   );
