@@ -1,4 +1,4 @@
-// Screenshots pages of the running app with the installed Edge.
+// Screenshots pages of the running app with the installed Edge or Chrome.
 // Usage: node tools/screenshot.mjs <outDir> [page, e.g. tradeups] [--scan] [--click=<button text>] [--click-first-row] [--width=390] [--light]
 import { chromium } from "playwright-core";
 
@@ -7,7 +7,9 @@ const path = `/${rawPath.replace(/^\/+/, "")}`; // pass "tradeups": Git Bash man
 const width = Number(
   flags.find((f) => f.startsWith("--width="))?.split("=")[1] ?? 1280,
 );
-const browser = await chromium.launch({ channel: "msedge" });
+const browser = await chromium
+  .launch({ channel: "msedge" })
+  .catch(() => chromium.launch({ channel: "chrome" }));
 const page = await browser.newPage({ viewport: { width, height: 900 } });
 const light = flags.includes("--light");
 await page.addInitScript((light) => {

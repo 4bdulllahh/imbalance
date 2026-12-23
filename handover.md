@@ -13,7 +13,7 @@ hosting, no accounts, everything in a local SQLite file.
 
 | What                 | Where                                                                               |
 | -------------------- | ----------------------------------------------------------------------------------- |
-| Folder               | `E:\Github Repos\imbalance`, branch `main`                                          |
+| Folder               | `D:\Github Repos\imbalance`, branch `main`                                          |
 | Remote               | https://github.com/4bdulllahh/imbalance (not created yet)                           |
 | Live site / download | none, friends `git clone`                                                           |
 | CI                   | `.github/workflows/ci.yml`: lint, format, typecheck, tests, build on push to `main` |
@@ -85,7 +85,7 @@ next to it.
 
 ## Checking your work
 
-`npm run check`, then `npm run dev` and screenshot with the installed Edge:
+`npm run check`, then `npm run dev` and screenshot with the installed Edge or Chrome:
 
 ```
 node tools/screenshot.mjs <outDir> tradeups --scan --click-first-row
@@ -122,6 +122,34 @@ POSTs from curl need `-H "Origin: http://localhost:3000"`.
 | M17 | Design pass: taste-skill, then impeccable                                      | M    | ✅ done |
 | M18 | Ready for friends: full README, fresh-clone test                               | S    | ✅ done |
 | M19 | Owner feedback pass: popups, filters, sorting, charts, limiter, dev tools      | L    | ✅ done |
+
+### Overhaul (M20 to M35), approved 2026-12-23
+
+The owner's answers: one mixed look (no theme picker beyond dark and light); cards first with
+the table behind "Pro view"; the home page is selectable (best pick by default); plain words
+plus tap-to-explain; smooth motion with one big moment on reveals; prices update on open when
+over 1 hour old, with the age always shown; practice is a fake $100 at real prices and odds;
+AI is hidden until a key is added. "Addictive" means practice, progress and real wins. Always
+show the chance and size of a loss, never fake urgency.
+
+| #   | Milestone                                                                   | Size | Status  |
+| --- | --------------------------------------------------------------------------- | ---- | ------- |
+| M20 | Groundwork: plan here, preferences link, screenshot tool finds Chrome       | S    | ✅ done |
+| M21 | Fresh prices: update on open, price age everywhere, warning on failure      | M    | todo    |
+| M22 | New look: colours, rarity glow, bold numbers, image placeholders            | M    | todo    |
+| M23 | New menu: 5 links, skin search, gear menu, bottom bar on phones             | M    | todo    |
+| M24 | Smooth motion, respecting "reduce motion"                                   | S    | todo    |
+| M25 | Trade-up cards, table behind Pro view                                       | M    | todo    |
+| M26 | Contract popup: plain summary, buy, log, come back                          | M    | todo    |
+| M27 | Tap to explain, plainer wording                                             | S    | todo    |
+| M28 | Home: best pick, next steps, 4 home choices                                 | M    | todo    |
+| M29 | First-visit setup: experience, budget, currency                             | S    | todo    |
+| M30 | Practice: fake $100, real prices and odds (new tables through `MIGRATIONS`) | M    | todo    |
+| M31 | Reveal animation for practice and real trade-ups                            | M    | todo    |
+| M32 | Deals and My skins in the new style                                         | M    | todo    |
+| M33 | Progress: milestones, profit chart, daily pick, reminders in the app        | M    | todo    |
+| M34 | AI: hidden without a key, one search box with one                           | S    | todo    |
+| M35 | Final pass: accessibility, 390 px, security headers, README, screenshots    | M    | todo    |
 
 ## Current state
 

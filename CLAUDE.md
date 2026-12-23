@@ -6,6 +6,9 @@ tracks what the user bought and sold, and says when to come back for the next st
 personal tool for the owner and friends who clone the repo and run it with `npm start`.
 Next.js + SQLite, nothing is hosted.
 
+**Coding preferences:** https://github.com/4bdulllahh/coding-preferences. Read `global/` there
+when a session starts (skip it if it is already loaded). This file wins where they differ.
+
 **Read [handover.md](handover.md) before changing anything.** It has the milestone plan and
 where the work stopped. Also follow [AGENTS.md](AGENTS.md): this Next.js version differs
 from training data, so read `node_modules/next/dist/docs/` before using a Next API.
@@ -20,7 +23,7 @@ from training data, so read `node_modules/next/dist/docs/` before using a Next A
 | Languages | English only                                                                                        |
 | Themes    | Dark (default) + light, toggle in the header                                                        |
 | Currency  | Prices stored in USD cents, shown in the user's chosen currency (M6)                                |
-| Design    | Plain for now, taste-skill then impeccable in M17                                                   |
+| Design    | One mixed look: CS2 rarity glow, finance-app clarity, bold numbers, soft corners (M22)              |
 | Shipping  | Friends `git clone` and `git pull`. No releases, no hosting                                         |
 | Version   | 0.1.0, stored in `package.json`                                                                     |
 | Skills    | ponytail, i-have-adhd, ration, taste-skill, impeccable, mattpocock/skills, web-asset-generator, ECC |
