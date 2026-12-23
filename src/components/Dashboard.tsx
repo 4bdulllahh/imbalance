@@ -1,73 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import type { Status } from "@/lib/queries";
+import { useEffect, useState } from "react";
 import type { NextStep } from "@/lib/timeline";
 import { NextSteps } from "./Tracker";
 import { AskAi } from "./AskAi";
 import { PlainSearch } from "./PlainSearch";
+import { usePrices } from "./Prices";
 import { formatAgo } from "@/lib/format";
 
-type FullStatus = Status & {
-  keys: Record<string, boolean>;
-  pricesCooldownMs: number;
-  limits: { skinportMinutes: number; autoUpdateMinutes: number };
-};
-
 export function Dashboard() {
-  const [status, setStatus] = useState<FullStatus | null>(null);
-  const [busy, setBusy] = useState<"catalog" | "prices" | null>(null);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  );
-
-  const load = useCallback(async () => {
-    const res = await fetch("/api/status");
-    setStatus((await res.json()) as FullStatus);
-  }, []);
-
-  useEffect(() => {
-    fetch("/api/status")
-      .then((r) => r.json() as Promise<FullStatus>)
-      .then(setStatus)
-      .catch(() =>
-        setMessage({
-          ok: false,
-          text: "Could not load the status. Is the app still running?",
-        }),
-      );
-  }, []);
-
-  async function sync(kind: "catalog" | "prices") {
-    setBusy(kind);
-    setMessage(null);
-    try {
-      const res = await fetch(`/api/sync/${kind}`, { method: "POST" });
-      const json = (await res.json()) as {
-        error?: string;
-        skins?: number;
-        items?: number;
-      };
-      if (!res.ok) throw new Error(json.error ?? "Update failed.");
-      setMessage({
-        ok: true,
-        text:
-          kind === "catalog"
-            ? `Skin list updated: ${json.skins} skins.`
-            : `Prices updated: ${json.items} items.`,
-      });
-      await load();
-    } catch (err) {
-      setMessage({
-        ok: false,
-        text: err instanceof Error ? err.message : "Update failed.",
-      });
-    } finally {
-      setBusy(null);
-    }
-  }
-
+  const { status, now, busy, update } = usePrices();
   const empty = status && status.skins === 0;
 
   return (
@@ -97,22 +40,6 @@ export function Dashboard() {
         />
       </section>
 
-      {empty && (
-        <div className="panel border-accent p-4 text-sm">
-          <strong>First time here?</strong> Click <em>Update skin list</em>,
-          then <em>Update prices</em>. It takes under a minute.
-        </div>
-      )}
-
-      {message && (
-        <p
-          role="status"
-          className={`text-sm ${message.ok ? "text-good" : "text-bad"}`}
-        >
-          {message.text}
-        </p>
-      )}
-
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="panel p-4">
           <h2 className="font-semibold">Skin list</h2>
@@ -121,12 +48,12 @@ export function Dashboard() {
               ? `${status.skins} skins in ${status.collections} collections`
               : "Loading..."}
             <br />
-            Updated {formatAgo(status?.catalogSyncedAt ?? null)}
+            Updated {formatAgo(status?.catalogSyncedAt ?? null, now)}
           </p>
           <button
             className="btn-primary mt-3"
             disabled={busy !== null}
-            onClick={() => void sync("catalog")}
+            onClick={() => void update("catalog")}
           >
             {busy === "catalog" ? "Updating..." : "Update skin list"}
           </button>
@@ -138,12 +65,12 @@ export function Dashboard() {
               ? `${status.prices} prices, ${status.snapshots} saved for charts`
               : "Loading..."}
             <br />
-            Updated {formatAgo(status?.pricesSyncedAt ?? null)}
+            Updated {formatAgo(status?.pricesSyncedAt ?? null, now)}
           </p>
           <button
             className="btn-primary mt-3"
             disabled={busy !== null}
-            onClick={() => void sync("prices")}
+            onClick={() => void update("prices")}
           >
             {busy === "prices" ? "Updating..." : "Update prices"}
           </button>

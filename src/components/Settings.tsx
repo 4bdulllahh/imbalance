@@ -24,7 +24,7 @@ const FIELDS: {
     label: "Auto update prices",
     unit: "minutes (0 = off)",
     min: 0,
-    help: "While Imbalance is open in a tab, update prices by itself this often. 0 turns it off; otherwise 5 or more.",
+    help: "Old prices always update once when you open Imbalance. This also updates them this often while a tab stays open. 0 turns that off; otherwise 5 or more.",
   },
   {
     key: "csfloatSeconds",

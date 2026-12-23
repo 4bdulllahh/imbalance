@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Header } from "@/components/Header";
 import { MoneyProvider } from "@/components/Money";
+import { PricesProvider, PriceWarning } from "@/components/Prices";
 import { Background } from "@/components/Background";
 import "./globals.css";
 
@@ -41,11 +42,14 @@ export default function RootLayout({
           {themeScript}
         </Script>
         <MoneyProvider>
-          <Header />
-          <Background />
-          <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 py-6">
-            {children}
-          </main>
+          <PricesProvider>
+            <Header />
+            <Background />
+            <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 py-6">
+              <PriceWarning />
+              {children}
+            </main>
+          </PricesProvider>
         </MoneyProvider>
       </body>
     </html>

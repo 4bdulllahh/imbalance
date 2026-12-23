@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { KeysModal } from "./KeysModal";
 import { CurrencyPicker } from "./Money";
+import { PriceAge } from "./Prices";
 
 const LINKS = [
   { href: "/", label: "Dashboard" },
@@ -54,6 +55,7 @@ export function Header() {
           ))}
         </nav>
         <div className="ml-auto flex gap-2">
+          <PriceAge />
           <CurrencyPicker />
           <button
             className="btn"

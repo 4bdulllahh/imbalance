@@ -15,8 +15,7 @@ function record(where: string, message: string) {
 }
 
 /**
- * Invisible helpers mounted once in the layout: records browser errors for the Dev tools
- * page, and updates prices by itself when the user turned on auto update in Settings.
+ * Invisible helper mounted once in the layout: records browser errors for the Dev tools page.
  */
 export function Background() {
   useEffect(() => {
@@ -47,33 +46,6 @@ export function Background() {
       window.removeEventListener("error", onError);
       window.removeEventListener("unhandledrejection", onRejection);
     };
-  }, []);
-
-  useEffect(() => {
-    let busy = false;
-    async function tick() {
-      if (busy) return;
-      busy = true;
-      try {
-        const s = (await (await fetch("/api/status")).json()) as {
-          pricesSyncedAt: number | null;
-          pricesCooldownMs: number;
-          limits: { autoUpdateMinutes: number };
-        };
-        const every = s.limits.autoUpdateMinutes * 60_000;
-        const due =
-          every > 0 &&
-          s.pricesCooldownMs === 0 &&
-          Date.now() - (s.pricesSyncedAt ?? 0) >= every;
-        if (due) await fetch("/api/sync/prices", { method: "POST" });
-      } catch {
-        // The app may be restarting; try again next minute.
-      } finally {
-        busy = false;
-      }
-    }
-    const id = setInterval(() => void tick(), 60_000);
-    return () => clearInterval(id);
   }, []);
 
   return null;
