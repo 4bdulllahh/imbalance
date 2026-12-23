@@ -217,6 +217,24 @@ h2 {
 .pop:popover-open {
   animation: rise 0.18s var(--ease);
 }
+/* Explanations sit under their word; older browsers show them at the bottom of the screen. */
+.term-tip {
+  position: fixed;
+  inset: auto 1rem 5rem auto;
+  margin: 0;
+  max-width: calc(100vw - 2rem);
+}
+@supports (position-area: bottom) {
+  .term-tip {
+    inset: auto;
+    margin-block: 0.5rem;
+    position-area: bottom span-right;
+    position-try-fallbacks:
+      flip-inline,
+      flip-block,
+      flip-block flip-inline;
+  }
+}
 /* Page changes. The header and bottom bar stay put. */
 .site-header {
   view-transition-name: site-header;

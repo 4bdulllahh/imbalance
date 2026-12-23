@@ -6,6 +6,7 @@ import type { NextStep } from "@/lib/timeline";
 import { MARKETPLACES, type MarketplaceId } from "@/lib/fees";
 import { useMoney } from "./Money";
 import { SkinImage } from "./ui";
+import { Term } from "./Term";
 import { FloatBadges } from "./FloatBadges";
 import { nameColor } from "@/lib/rarity";
 
@@ -29,7 +30,8 @@ const day = (ms: number) =>
     month: "short",
     day: "numeric",
   });
-const today = () => new Date().toISOString().slice(0, 10);
+// "sv" writes dates as YYYY-MM-DD in local time, so it is right after midnight too.
+const today = () => new Date().toLocaleDateString("sv");
 
 async function post(body: unknown): Promise<Record<string, unknown>> {
   const res = await fetch("/api/tracker", {
@@ -105,9 +107,10 @@ export function Tracker() {
       <div>
         <h1 className="text-2xl font-bold">My skins</h1>
         <p className="text-sm text-muted">
-          Log what you buy, put into trade-ups and sell. Values are what you
-          would get selling on {MARKETPLACES[data.settings.sellMarket].label}{" "}
-          today, after its fee.
+          Everything you bought, traded up and sold. Values are what you would
+          keep if you sold on {MARKETPLACES[data.settings.sellMarket].label}{" "}
+          today, after its <Term k="fee">fee</Term>. New skins have a{" "}
+          <Term k="hold">trade lock</Term>.
         </p>
       </div>
 
@@ -122,15 +125,19 @@ export function Tracker() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "Invested now", value: money(p.investedCents), cls: "" },
+          {
+            label: "Paid for what you hold",
+            value: money(p.investedCents),
+            cls: "",
+          },
           { label: "Worth now", value: money(p.valueCents), cls: "" },
           {
-            label: "Unrealized profit",
+            label: "Profit if you sold now",
             value: money(p.unrealizedCents),
             cls: tone(p.unrealizedCents),
           },
           {
-            label: "Profit from sales",
+            label: "Profit already made",
             value: money(p.realizedCents),
             cls: tone(p.realizedCents),
           },
@@ -167,7 +174,7 @@ export function Tracker() {
                   <th className="p-2 font-normal">Item</th>
                   <th className="p-2 font-normal">Paid</th>
                   <th className="p-2 font-normal">Worth now</th>
-                  <th className="p-2 font-normal">Tradable</th>
+                  <th className="p-2 font-normal">Unlocks</th>
                   <th className="p-2 font-normal" />
                 </tr>
               </thead>
@@ -348,9 +355,9 @@ export function NextSteps({
   if (steps.length === 0) return null;
   const text: Record<NextStep["kind"], (s: NextStep) => string> = {
     sell: (s) =>
-      `Sell ${s.marketHashName}: tradable, worth ${money(s.gainCents)} more than you paid`,
+      `Sell ${s.marketHashName}: unlocked, worth ${money(s.gainCents)} more than you paid`,
     hold: (s) =>
-      `${s.marketHashName} is tradable, but ${s.gainCents == null ? "has no market price" : s.gainCents === 0 ? "selling now only gets back what you paid" : `selling now loses ${money(-s.gainCents)}`}. Hold or use it in a trade-up.`,
+      `${s.marketHashName} is unlocked, but ${s.gainCents == null ? "has no market price" : s.gainCents === 0 ? "selling now only gets back what you paid" : `selling now loses ${money(-s.gainCents)}`}. Hold or use it in a trade-up.`,
     wait: (s) => `${s.marketHashName} unlocks ${day(s.at)}`,
   };
   return (
@@ -648,7 +655,7 @@ function SettingsAndBackup({
     <section className="panel flex flex-wrap items-end gap-4 p-4 text-sm">
       <h2 className="w-full font-semibold">Settings and backup</h2>
       <label className="flex flex-col gap-1">
-        <span className="text-muted">Trade hold after buying (days)</span>
+        <span className="text-muted">Trade lock after buying (days)</span>
         <input
           className="input w-20"
           inputMode="numeric"

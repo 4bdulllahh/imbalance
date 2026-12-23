@@ -141,7 +141,7 @@ show the chance and size of a loss, never fake urgency.
 | M24 | Smooth motion, respecting "reduce motion"                                   | S    | ✅ done |
 | M25 | Trade-up cards, table behind Pro view                                       | M    | ✅ done |
 | M26 | Contract popup: plain summary, buy, log, come back                          | M    | ✅ done |
-| M27 | Tap to explain, plainer wording                                             | S    | todo    |
+| M27 | Tap to explain, plainer wording                                             | S    | ✅ done |
 | M28 | Home: best pick, next steps, 4 home choices                                 | M    | todo    |
 | M29 | First-visit setup: experience, budget, currency                             | S    | todo    |
 | M30 | Practice: fake $100, real prices and odds (new tables through `MIGRATIONS`) | M    | todo    |

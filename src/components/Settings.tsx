@@ -94,7 +94,7 @@ export function Settings() {
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
         <p className="text-sm text-muted">
-          Trade hold and the market you sell on are on the{" "}
+          The trade lock and the market you sell on are on the{" "}
           <Link href="/tracker" className="underline">
             My skins
           </Link>{" "}

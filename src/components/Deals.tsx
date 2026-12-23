@@ -10,6 +10,7 @@ import {
   type MarketplaceId,
 } from "@/lib/fees";
 import { useMoney } from "./Money";
+import { Term } from "./Term";
 import { AskAi } from "./AskAi";
 import { useSearchParams } from "next/navigation";
 import { urlFlag, urlNumber } from "@/lib/filters";
@@ -103,9 +104,10 @@ export function Deals() {
       <div>
         <h1 className="text-2xl font-bold">Deals</h1>
         <p className="text-sm text-muted">
-          Skins listed on Skinport for less than they usually sell for (their
-          30-day median), that sell often enough to flip. Profit is what you
-          keep after reselling at the usual price and paying the fee.
+          Skins on Skinport that cost less than their{" "}
+          <Term k="usual">usual price</Term> right now, and sell often. Profit
+          is what you keep if you resell at the usual price and pay the{" "}
+          <Term k="fee">fee</Term>.
         </p>
       </div>
 
@@ -216,7 +218,8 @@ export function Deals() {
         <>
           <p className="text-sm text-muted">
             {rows.length} deals. Click a column to sort, click an item for its
-            price chart. Resale columns assume selling at the usual price.
+            price chart. The &quot;After&quot; columns show what you keep on
+            each marketplace.
           </p>
           <div className="panel overflow-x-auto">
             <table className="w-full text-sm">

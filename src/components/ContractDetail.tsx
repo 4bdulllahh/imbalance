@@ -9,6 +9,7 @@ import { pct } from "@/lib/format";
 import { riskNotes, THIN_MARKET } from "@/lib/risk";
 import { RARITY_COLORS, readable } from "@/lib/rarity";
 import { useMoney } from "./Money";
+import { Term } from "./Term";
 import { AskAi } from "./AskAi";
 import { FloatBadges } from "./FloatBadges";
 import { ChanceBar, worstText } from "./ContractCard";
@@ -76,7 +77,8 @@ export function ContractDetail({
             {money(profit)}
           </div>
           <div className="mt-1 text-sm text-muted">
-            average profit after {MARKETPLACES[market].label}&apos;s fee
+            <Term k="average">average profit</Term> after{" "}
+            {MARKETPLACES[market].label}&apos;s fee
           </div>
         </div>
         <div className="space-y-3">
@@ -108,9 +110,15 @@ export function ContractDetail({
       <ol className="mt-3 space-y-6">
         <Step n={1} title={toBuy.length ? "Buy these skins" : "Use your skins"}>
           <p className="text-sm text-muted">
-            {toBuy.length
-              ? "Any listing in the wear shown works. A lower float only makes it better. Check that the price is still the same before you pay."
-              : "You already own everything this needs."}
+            {toBuy.length ? (
+              <>
+                Any listing in the <Term k="wear">wear</Term> shown works. A
+                lower <Term k="float">float</Term> only makes it better. Check
+                that the price is still the same before you pay.
+              </>
+            ) : (
+              "You already own everything this needs."
+            )}
           </p>
           <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {c.inputs.map((i) => (
@@ -170,9 +178,13 @@ export function ContractDetail({
         )}
         <Step n={toBuy.length ? 3 : 2} title="Do the trade-up in CS2">
           <p className="text-sm text-muted">
-            {holdDays > 0 && toBuy.length > 0
-              ? `Skins that reach you by trade are locked for ${holdDays} days, so wait until then. `
-              : ""}
+            {holdDays > 0 && toBuy.length > 0 && (
+              <>
+                Skins that reach you by trade are{" "}
+                <Term k="hold">locked for {holdDays} days</Term>, so wait until
+                then.{" "}
+              </>
+            )}
             In CS2, open your inventory, right-click one of the skins and pick
             the trade up contract. Add all {n} skins and confirm. This
             can&apos;t be undone.

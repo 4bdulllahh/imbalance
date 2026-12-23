@@ -12,6 +12,7 @@ import { RARITY_COLORS, readable } from "@/lib/rarity";
 import { WEARS } from "@/lib/wear";
 import { CardSkeleton, ContractCard } from "./ContractCard";
 import { ContractDetail } from "./ContractDetail";
+import { Term } from "./Term";
 import { useMoney } from "./Money";
 import { usePrices } from "./Prices";
 import { Field, numeric, SkinImage, SortTh, useSort } from "./ui";
@@ -163,8 +164,8 @@ export function TradeUps() {
         <div>
           <h1 className="text-2xl font-bold">Trade-ups</h1>
           <p className="text-sm text-muted">
-            Trade 10 skins for 1 better skin. These are the ones that pay on
-            average, after fees.
+            A <Term k="tradeup">trade-up</Term> turns 10 skins into 1 better
+            skin. These make money on average, after <Term k="fee">fees</Term>.
           </p>
         </div>
         <div
@@ -299,6 +300,17 @@ export function TradeUps() {
           : state.contracts.length > 0 &&
             `${state.contracts.length} trade-ups found. ${table ? "Click a column to sort, click a row for details." : "Pick one to see what to buy."}`}
       </p>
+
+      {!loading && state.contracts.length > 0 && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+          <span>What does it mean?</span>
+          <Term k="average" />
+          <Term k="chance" />
+          <Term k="rarity" />
+          <Term k="hold" />
+          <Term k="risky" />
+        </p>
+      )}
 
       {!loading && state.error && (
         <p role="alert" className="text-sm text-bad">
