@@ -65,7 +65,7 @@ const COLUMNS = {
 
 export function TradeUps() {
   const { money, rates, currency } = useMoney();
-  // Filters can arrive in the URL from the Dashboard's plain-English search.
+  // Filters can arrive in the URL from the plain-English search.
   const params = useSearchParams();
   const [tier, setTier] = useState<Tier>(() => {
     const t = params.get("tier");
@@ -224,8 +224,7 @@ export function TradeUps() {
       {state.error && <p className="text-sm text-bad">{state.error}</p>}
       {state.scan && rows.length === 0 && (
         <p className="text-sm text-muted">
-          No contracts found. Update prices on the Dashboard, or widen the
-          budget.
+          No contracts found. Try another rarity, or widen the budget.
         </p>
       )}
 
@@ -545,8 +544,8 @@ function ContractDetail({
       <p className="mt-3 text-sm">
         Takes about <strong>{Math.ceil(c.timeline.totalDays)} days</strong>: a{" "}
         {c.timeline.holdDays}-day trade hold before you can sell what you get
-        (change it on the Tracker page), then about{" "}
-        {Math.ceil(c.timeline.sellDays)} days to sell it at the usual price.
+        (change it under My skins), then about {Math.ceil(c.timeline.sellDays)}{" "}
+        days to sell it at the usual price.
       </p>
       {risks.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-sm text-bad">

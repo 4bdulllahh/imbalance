@@ -96,9 +96,9 @@ export function Settings() {
         <p className="text-sm text-muted">
           Trade hold and the market you sell on are on the{" "}
           <Link href="/tracker" className="underline">
-            Tracker
+            My skins
           </Link>{" "}
-          page. API keys are under API keys in the header.
+          page. API keys are in the menu at the top right.
         </p>
       </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { SkinSort, SkinSummary, WearPrice } from "@/lib/queries";
 import type { Listing } from "@/lib/prices/csfloat";
@@ -34,9 +35,15 @@ const EMPTY = {
   sort: "name" as SkinSort,
 };
 
+/** Remounts when the header search changes the URL, so the new search always shows. */
 export function Catalog() {
+  const q = useSearchParams().get("q")?.slice(0, 100) ?? "";
+  return <CatalogList key={q} initialQuery={q} />;
+}
+
+function CatalogList({ initialQuery }: { initialQuery: string }) {
   const { money, rates, currency } = useMoney();
-  const [f, setF] = useState(EMPTY);
+  const [f, setF] = useState({ ...EMPTY, q: initialQuery });
   const [page, setPage] = useState(1);
   const [facets, setFacets] = useState<Facets | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
@@ -219,8 +226,8 @@ export function Catalog() {
       )}
       {result && result.total === 0 && (
         <p className="text-sm text-muted">
-          No skins match. Clear some filters, or if this is your first run,
-          update the skin list on the Dashboard.
+          No skins match. Clear some filters, or if this is your first run, wait
+          for the skin list to load.
         </p>
       )}
 
@@ -293,7 +300,13 @@ export function Catalog() {
 
 type Detail = { skin: SkinSummary; prices: WearPrice[] };
 
-function SkinDetail({ id, onClose }: { id: string; onClose: () => void }) {
+export function SkinDetail({
+  id,
+  onClose,
+}: {
+  id: string;
+  onClose: () => void;
+}) {
   const { money } = useMoney();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [listingsFor, setListingsFor] = useState<string | null>(null);

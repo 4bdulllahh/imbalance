@@ -13,7 +13,6 @@ const browser = await chromium
 const page = await browser.newPage({ viewport: { width, height: 900 } });
 const light = flags.includes("--light");
 await page.addInitScript((light) => {
-  localStorage.setItem("imbalance-keys-dismissed", "1");
   if (light) localStorage.setItem("imbalance-theme", "light");
 }, light);
 // networkidle never fires while the dev server keeps a live connection open.

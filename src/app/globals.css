@@ -67,91 +67,94 @@ h2 {
   font-family: var(--font-display-face), sans-serif;
 }
 
-.btn {
-  @apply rounded-xl border border-line bg-panel px-3 py-1.5 transition-colors text-sm font-medium hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50;
-}
-.btn-primary {
-  @apply rounded-xl bg-accent px-3 py-1.5 text-sm font-semibold text-white shadow-[0_2px_0_rgb(0_0_0/0.25)] active:translate-y-px active:shadow-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 dark:text-black;
-}
-.panel {
-  @apply rounded-2xl border border-line bg-panel;
-  box-shadow: var(--shadow);
-}
-/* Money and percentages: bold, and digits line up. */
-.num {
-  font-family: var(--font-display-face), sans-serif;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
+/* In the components layer, so Tailwind classes on an element can still override these. */
+@layer components {
+  .btn {
+    @apply rounded-xl border border-line bg-panel px-3 py-1.5 transition-colors text-sm font-medium hover:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply rounded-xl bg-accent px-3 py-1.5 text-sm font-semibold text-white shadow-[0_2px_0_rgb(0_0_0/0.25)] active:translate-y-px active:shadow-none hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 dark:text-black;
+  }
+  .panel {
+    @apply rounded-2xl border border-line bg-panel;
+    box-shadow: var(--shadow);
+  }
+  /* Money and percentages: bold, and digits line up. */
+  .num {
+    font-family: var(--font-display-face), sans-serif;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
 
-/* Skin art box: shimmers while loading, optional rarity glow behind the picture. */
-.skin-img {
-  position: relative;
-  display: block;
-  flex: none;
-  aspect-ratio: 4 / 3;
-  border-radius: 0.5rem;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklab, var(--glow, transparent) 38%, transparent),
-    transparent
-  );
-}
-.skin-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition: opacity 0.25s ease-out;
-}
-.skin-img-loading img {
-  opacity: 0;
-}
-.skin-img-loading,
-.skeleton {
-  background: linear-gradient(
-      100deg,
-      transparent 30%,
-      color-mix(in oklab, var(--text) 7%, transparent) 50%,
-      transparent 70%
-    )
-    0 0 / 300% 100% color-mix(in oklab, var(--text) 4%, transparent);
-  animation: shimmer 1.4s linear infinite;
-}
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
+  /* Skin art box: shimmers while loading, optional rarity glow behind the picture. */
+  .skin-img {
+    position: relative;
+    display: block;
+    flex: none;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.5rem;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--glow, transparent) 38%, transparent),
+      transparent
+    );
   }
-  to {
-    background-position: -50% 0;
+  .skin-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: opacity 0.25s ease-out;
   }
-}
-@media (prefers-reduced-motion: reduce) {
+  .skin-img-loading img {
+    opacity: 0;
+  }
   .skin-img-loading,
   .skeleton {
-    animation: none;
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        color-mix(in oklab, var(--text) 7%, transparent) 50%,
+        transparent 70%
+      )
+      0 0 / 300% 100% color-mix(in oklab, var(--text) 4%, transparent);
+    animation: shimmer 1.4s linear infinite;
   }
-}
-.input {
-  @apply rounded-xl border border-line bg-bg px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-accent;
-}
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skin-img-loading,
+    .skeleton {
+      animation: none;
+    }
+  }
+  .input {
+    @apply rounded-xl border border-line bg-bg px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-accent;
+  }
 
-/* Themed dropdowns: own chevron, aligned with the text, no native look. */
-select.input {
-  appearance: none;
-  padding-right: 2rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%236b6258' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.6rem center;
-  background-size: 0.75rem;
-  cursor: pointer;
-}
-.dark select.input {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a69c8f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
-}
-select.input:hover {
-  border-color: var(--accent);
-}
-select.input option {
-  background: var(--panel);
-  color: var(--text);
+  /* Themed dropdowns: own chevron, aligned with the text, no native look. */
+  select.input {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%236b6258' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    background-size: 0.75rem;
+    cursor: pointer;
+  }
+  .dark select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23a69c8f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  }
+  select.input:hover {
+    border-color: var(--accent);
+  }
+  select.input option {
+    background: var(--panel);
+    color: var(--text);
+  }
 }

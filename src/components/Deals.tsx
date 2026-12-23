@@ -40,7 +40,7 @@ const DEAL_COLUMNS = {
 
 export function Deals() {
   const { money, rates, currency } = useMoney();
-  // Filters can arrive in the URL from the Dashboard's plain-English search.
+  // Filters can arrive in the URL from the plain-English search.
   const params = useSearchParams();
   const [market, setMarket] = useState<MarketplaceId>(() => {
     const m = params.get("market");
@@ -207,8 +207,8 @@ export function Deals() {
       {state.error && <p className="text-sm text-bad">{state.error}</p>}
       {state.deals?.length === 0 && (
         <p className="text-sm text-muted">
-          No deals right now. Lower the minimums, or update prices on the
-          Dashboard.
+          No deals right now. Lower the minimums, or try again after the next
+          price update.
         </p>
       )}
 

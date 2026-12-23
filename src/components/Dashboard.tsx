@@ -16,10 +16,10 @@ export function Dashboard() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <h1 className="text-2xl font-bold">Home</h1>
         <p className="text-sm text-muted">
           Update the skin list and prices, then look for trade-ups and deals.
-          Log what you buy on the Tracker page.
+          Log what you buy under My skins.
         </p>
       </div>
 

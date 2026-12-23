@@ -52,7 +52,7 @@ export default function RootLayout({
           <PricesProvider>
             <Header />
             <Background />
-            <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 py-6">
+            <main className="mx-auto w-full max-w-[88rem] flex-1 px-4 pt-6 pb-24 md:pb-10">
               <PriceWarning />
               {children}
             </main>

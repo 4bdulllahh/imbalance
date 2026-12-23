@@ -103,7 +103,7 @@ export function Tracker() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Tracker</h1>
+        <h1 className="text-2xl font-bold">My skins</h1>
         <p className="text-sm text-muted">
           Log what you buy, put into trade-ups and sell. Values are what you
           would get selling on {MARKETPLACES[data.settings.sellMarket].label}{" "}
