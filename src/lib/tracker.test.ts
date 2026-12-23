@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openDb } from "./db";
 import {
   addHolding,
+  addHoldings,
   DAY,
   deleteHolding,
   exportTracker,
@@ -30,6 +31,14 @@ describe("tracker", () => {
     expect(listHoldings(db).find((h) => h.id === id)?.tradableAt).toBe(
       1003 * DAY,
     );
+  });
+
+  it("logs a shopping list all at once, or not at all", () => {
+    const db = openDb(":memory:");
+    const item = { marketHashName: "A", costCents: 100, boughtAt: 1000 * DAY };
+    expect(addHoldings(db, [item, item, item])).toHaveLength(3);
+    expect(() => addHoldings(db, [item, { ...item, costCents: -1 }])).toThrow();
+    expect(listHoldings(db)).toHaveLength(3);
   });
 
   it("records sales after fees and computes the portfolio", () => {

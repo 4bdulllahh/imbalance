@@ -7,6 +7,7 @@ import { isSameOrigin } from "@/lib/same-origin";
 import { priceLookup } from "@/lib/tradeup-data";
 import {
   addHolding,
+  addHoldings,
   buySchema,
   deleteHolding,
   getSettings,
@@ -51,6 +52,10 @@ const id = z.number().int().positive();
 const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("buy"), item: buySchema }),
   z.object({
+    action: z.literal("buyMany"),
+    items: z.array(buySchema).min(1).max(10),
+  }),
+  z.object({
     action: z.literal("sell"),
     id,
     soldCents: z.number().int().min(0),
@@ -86,6 +91,8 @@ export async function POST(req: Request) {
     const a = parsed.data;
     if (a.action === "buy")
       return Response.json({ id: addHolding(db, a.item) });
+    if (a.action === "buyMany")
+      return Response.json({ ids: addHoldings(db, a.items) });
     if (a.action === "sell")
       markSold(db, a.id, a.soldCents, a.market, a.soldAt);
     if (a.action === "tradeup")

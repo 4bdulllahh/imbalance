@@ -81,6 +81,14 @@ export function addHolding(
   );
 }
 
+/** Logs a whole shopping list at once: all of it or, if one item is wrong, none of it. */
+export function addHoldings(
+  db: DatabaseSync,
+  items: readonly z.input<typeof buySchema>[],
+): number[] {
+  return transaction(db, () => items.map((item) => addHolding(db, item)));
+}
+
 function getHolding(db: DatabaseSync, id: number): Holding {
   const h = listHoldings(db).find((x) => x.id === id);
   if (!h) throw new Error("That item isn't in your tracker any more.");
