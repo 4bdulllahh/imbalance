@@ -170,6 +170,8 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX pattern_sales_item ON pattern_sales (market_hash_name, sold_at);
   `,
+  // v6: the pattern number of a skin you hold.
+  `ALTER TABLE holdings ADD COLUMN pattern INTEGER;`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

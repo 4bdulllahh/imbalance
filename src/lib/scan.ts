@@ -47,7 +47,8 @@ export function scanTier(db: DatabaseSync, o: ScanOptions): ScanContract[] {
   const owned = JSON.stringify(
     db
       .prepare(
-        "SELECT COUNT(*) n, MAX(id) id, SUM(status = 'holding') h, SUM(tradable_at) t FROM holdings",
+        `SELECT COUNT(*) n, MAX(id) id, SUM(status = 'holding') h, SUM(tradable_at) t, TOTAL(id * (pattern + 1)) p,
+                (SELECT COUNT(*) FROM pattern_sales) s FROM holdings`,
       )
       .get(),
   );

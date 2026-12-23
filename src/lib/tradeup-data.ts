@@ -3,15 +3,16 @@ import { getMeta } from "./db";
 import type { InputOption } from "./finder";
 import { nextTier, type OutcomeSkin, type PriceFn, type Tier } from "./tradeup";
 import { marketHashName, WEARS, type WearName } from "./wear";
+import { patternWorth } from "./pattern-worth";
 import { listHoldings } from "./tracker";
 
 export type Variant = "normal" | "stattrak";
 
 /**
  * "Limited Edition Item" skins from the Armory shop (e.g. Desert Eagle | Heat Treated). The
- * catalog lists them as one collection, but they don't come from a real one, and nothing we
- * found says the game takes them in a trade-up. Counted in, they look like free money, so
- * they stay out until someone confirms it in CS2.
+ * catalog lists them as one collection, but they don't come from a real one, and the
+ * game doesn't take them in a trade-up (the owner checked in CS2, 2026-12-24). Counted in,
+ * they look like free money.
  */
 const NOT_LIMITED = " AND sc.collection_id NOT LIKE 'collection-set-xpshop-%'";
 
@@ -23,6 +24,18 @@ const inputVariants = (tier: Tier, variant: Variant, souvenir: number) =>
   variant === "normal" && souvenir && tier !== "Covert"
     ? (["normal", "souvenir"] as const)
     : ([variant] as const);
+
+/** Names of skins that only exist as Limited Edition Items, so no trade-up takes them. */
+export function limitedSkins(db: DatabaseSync): Set<string> {
+  const rows = db
+    .prepare(
+      `SELECT s.name FROM skins s JOIN skin_collections sc ON sc.skin_id = s.id
+       GROUP BY s.name
+       HAVING MIN(sc.collection_id LIKE 'collection-set-xpshop-%') = 1`,
+    )
+    .all() as { name: string }[];
+  return new Set(rows.map((r) => r.name));
+}
 
 type PriceRow = {
   market_hash_name: string;
@@ -253,6 +266,8 @@ function ownedOptions(
   const costs = new Map<string, number[]>();
   for (const h of listHoldings(db)) {
     if (h.status !== "holding") continue;
+    // A rare pattern is worth more than the skin, so never offer to burn it.
+    if (patternWorth(db, h.marketHashName, h.pattern)?.special) continue;
     groups.set(h.marketHashName, [
       ...(groups.get(h.marketHashName) ?? []),
       h.float ?? -1,

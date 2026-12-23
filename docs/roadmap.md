@@ -2,10 +2,9 @@
 
 ## Planned
 
-| Item                                                                    | Why                                               | Size |
-| ----------------------------------------------------------------------- | ------------------------------------------------- | ---- |
-| Pattern numbers in My skins, so a rare pattern counts at its real value | Today every skin there counts at the normal price | S    |
-| More free price sources (Steam market overview, other marketplaces)     | Better prices and more cross-market gaps          | M    |
+| Item                                                                | Why                                      | Size |
+| ------------------------------------------------------------------- | ---------------------------------------- | ---- |
+| More free price sources (Steam market overview, other marketplaces) | Better prices and more cross-market gaps | M    |
 
 ## Ideas (not decided)
 

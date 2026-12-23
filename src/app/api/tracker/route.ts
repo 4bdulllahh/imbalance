@@ -1,10 +1,13 @@
 import { z } from "zod";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { getDb } from "@/lib/db";
 import { baseSkinName, skinLookup } from "@/lib/deals";
-import { MARKETPLACE_IDS, MARKETPLACES } from "@/lib/fees";
+import { MARKETPLACE_IDS } from "@/lib/fees";
+import { patternKind } from "@/lib/patterns";
+import { limitedSkins } from "@/lib/tradeup-data";
+import { holdingWorth } from "@/lib/pattern-worth";
+import { patternSales } from "@/lib/prices/csfloat-sales";
 import { isSameOrigin } from "@/lib/same-origin";
-import { priceLookup } from "@/lib/tradeup-data";
 import {
   addHolding,
   addHoldings,
@@ -17,38 +20,61 @@ import {
   portfolio,
   recordTradeUp,
   saveSettings,
+  patternValue,
+  setPattern,
   settingsSchema,
+  type Holding,
 } from "@/lib/tracker";
 import { practiceState } from "@/lib/practice";
 import { progress, readyTradeUps } from "@/lib/progress";
 import { nextSteps } from "@/lib/timeline";
 import { errorResponse, forbidden } from "../errors";
 
+let refreshedAt = 0;
+/** Newer sales for the patterns you hold, after the page got its answer. */
+async function refreshPatterns(holdings: readonly Holding[], now: number) {
+  if (now - refreshedAt < 10 * 60_000) return;
+  refreshedAt = now;
+  const names = holdings
+    .filter((h) => h.status === "holding" && h.pattern != null)
+    .map((h) => h.marketHashName);
+  for (const name of new Set(names)) await patternSales(getDb(), name, now);
+}
+
+/** Loads sales first, so a new pattern shows its value right away. */
+async function loadSales(name: string, pattern: number | null | undefined) {
+  if (pattern != null && patternKind(name)) await patternSales(getDb(), name);
+}
+
 export async function GET() {
   await connection();
   const db = getDb();
   const settings = getSettings(db);
-  const lookup = priceLookup(db);
-  const market = MARKETPLACES[settings.sellMarket];
+  const worth = holdingWorth(db, settings.sellMarket);
   const skins = skinLookup(db);
+  const limited = limitedSkins(db);
   const holdings = listHoldings(db).map((h) => {
-    const { sellCents, volume30d } = lookup(h.marketHashName, h.version);
+    const skin = skins.get(baseSkinName(h.marketHashName));
     return {
       ...h,
-      image: skins.get(baseSkinName(h.marketHashName))?.image ?? null,
-      rarity: skins.get(baseSkinName(h.marketHashName))?.rarity ?? null,
-      valueCents: sellCents == null ? null : market.net(sellCents),
-      volume30d,
+      image: skin?.image ?? null,
+      rarity: skin?.rarity ?? null,
+      limited: limited.has(baseSkinName(h.marketHashName)),
+      ...worth(h),
     };
   });
   const now = Date.now();
+  after(() => refreshPatterns(holdings, now));
   const values = new Map(holdings.map((h) => [h.id, h.valueCents]));
   return Response.json({
     holdings,
     settings,
     portfolio: portfolio(holdings, (h) => values.get(h.id) ?? null),
     ...nextSteps(holdings, now),
-    ready: readyTradeUps(holdings, now),
+    ready: readyTradeUps(
+      holdings.filter((h) => !h.special && !h.limited),
+      now,
+    ),
     progress: progress(holdings, practiceState(db).runs.length),
   });
 }
@@ -73,10 +99,12 @@ const actionSchema = z.discriminatedUnion("action", [
     output: z.object({
       marketHashName: z.string().trim().min(1).max(200),
       float: z.number().min(0).max(1).nullish(),
+      pattern: patternValue,
     }),
     at: z.number().int().positive(),
   }),
   z.object({ action: z.literal("delete"), id }),
+  z.object({ action: z.literal("pattern"), id, pattern: patternValue }),
   z.object({
     action: z.literal("settings"),
     settings: settingsSchema.partial(),
@@ -94,16 +122,25 @@ export async function POST(req: Request) {
       );
     const db = getDb();
     const a = parsed.data;
-    if (a.action === "buy")
-      return Response.json({ id: addHolding(db, a.item) });
+    if (a.action === "buy") {
+      const newId = addHolding(db, a.item);
+      await loadSales(a.item.marketHashName, a.item.pattern);
+      return Response.json({ id: newId });
+    }
     if (a.action === "buyMany")
       return Response.json({ ids: addHoldings(db, a.items) });
     if (a.action === "sell")
       markSold(db, a.id, a.soldCents, a.market, a.soldAt);
-    if (a.action === "tradeup")
-      return Response.json({
-        id: recordTradeUp(db, a.inputIds, a.output, a.at),
-      });
+    if (a.action === "tradeup") {
+      const newId = recordTradeUp(db, a.inputIds, a.output, a.at);
+      await loadSales(a.output.marketHashName, a.output.pattern);
+      return Response.json({ id: newId });
+    }
+    if (a.action === "pattern") {
+      setPattern(db, a.id, a.pattern ?? null);
+      const h = listHoldings(db).find((x) => x.id === a.id);
+      if (h) await loadSales(h.marketHashName, h.pattern);
+    }
     if (a.action === "delete") deleteHolding(db, a.id);
     if (a.action === "settings")
       return Response.json({ settings: saveSettings(db, a.settings) });

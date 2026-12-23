@@ -4,9 +4,8 @@ import { filtersUrl, FILTERS_PROMPT, parseFilters } from "@/lib/filters";
 import { getDb } from "@/lib/db";
 import { isSameOrigin } from "@/lib/same-origin";
 import { nextSteps } from "@/lib/timeline";
-import { MARKETPLACES } from "@/lib/fees";
 import { getSettings, listHoldings, portfolio } from "@/lib/tracker";
-import { priceLookup } from "@/lib/tradeup-data";
+import { holdingWorth } from "@/lib/pattern-worth";
 import { errorResponse, forbidden } from "../errors";
 
 const bodySchema = z.object({
@@ -26,15 +25,8 @@ const TOPIC_INTRO: Record<"contract" | "deal" | "any", string> = {
 /** What the user holds, in numbers the app computed, for free-form questions. */
 function trackerSummary() {
   const db = getDb();
-  const lookup = priceLookup(db);
-  const market = MARKETPLACES[getSettings(db).sellMarket];
-  const holdings = listHoldings(db).map((h) => {
-    const { sellCents } = lookup(h.marketHashName, h.version);
-    return {
-      ...h,
-      valueCents: sellCents == null ? null : market.net(sellCents),
-    };
-  });
+  const worth = holdingWorth(db, getSettings(db).sellMarket);
+  const holdings = listHoldings(db).map((h) => ({ ...h, ...worth(h) }));
   const values = new Map(holdings.map((h) => [h.id, h.valueCents]));
   const held = holdings.filter((h) => h.status === "holding");
   return {
@@ -42,6 +34,8 @@ function trackerSummary() {
     holding: held.slice(0, 40).map((h) => ({
       item: h.marketHashName,
       float: h.float,
+      pattern: h.look,
+      rarePattern: h.special,
       paidCents: h.costCents,
       worthNowAfterFeesCents: h.valueCents,
       tradableAt: new Date(h.tradableAt).toISOString().slice(0, 10),

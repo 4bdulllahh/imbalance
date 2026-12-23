@@ -36,6 +36,10 @@ export type StepHolding = {
   status: string;
   costCents: number;
   valueCents: number | null;
+  /** A rare pattern: never suggest using it up. */
+  special?: boolean;
+  /** A Limited Edition Item: trade-ups don't take it. */
+  limited?: boolean;
 };
 
 export type NextStep = {
@@ -44,6 +48,8 @@ export type NextStep = {
   marketHashName: string;
   at: number;
   gainCents: number | null;
+  special?: boolean;
+  limited?: boolean;
 };
 
 const RANK: Record<NextStep["kind"], number> = { sell: 0, hold: 1, wait: 2 };
@@ -76,6 +82,8 @@ export function nextSteps(
         marketHashName: h.marketHashName,
         at: h.tradableAt,
         gainCents,
+        ...(h.special && { special: true }),
+        ...(h.limited && { limited: true }),
       };
     })
     .sort((a, b) => RANK[a.kind] - RANK[b.kind] || a.at - b.at);

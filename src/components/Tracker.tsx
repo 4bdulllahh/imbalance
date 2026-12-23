@@ -14,6 +14,7 @@ import { CountUp } from "./CountUp";
 import { Modal, SkinImage, SkinName } from "./ui";
 import { Term } from "./Term";
 import { FloatBadges } from "./FloatBadges";
+import { patternKind } from "@/lib/patterns";
 import { RARITY_COLORS } from "@/lib/rarity";
 
 type Row = Holding & {
@@ -21,6 +22,9 @@ type Row = Holding & {
   rarity: string | null;
   valueCents: number | null;
   volume30d: number;
+  look: string | null;
+  times: number | null;
+  special: boolean;
 };
 type Data = {
   holdings: Row[];
@@ -197,8 +201,14 @@ export function Tracker() {
           <ul className="space-y-2">
             {groupHoldings(held).map((g) => (
               <HoldingGroup
-                key={g[0].marketHashName + g[0].version}
+                key={`${g[0].marketHashName}|${g[0].version}|${g[0].pattern}`}
                 items={g}
+                onPattern={(id, pattern) =>
+                  run(
+                    { action: "pattern", id, pattern },
+                    pattern == null ? "Pattern removed." : "Pattern saved.",
+                  )
+                }
                 locked={locked}
                 picked={selected}
                 onPick={(ids) =>
@@ -350,7 +360,8 @@ export function Tracker() {
 function groupHoldings(held: Row[]): Row[][] {
   const groups = new Map<string, Row[]>();
   for (const h of held) {
-    const key = `${h.marketHashName}|${h.version}`;
+    // A known pattern has its own price, so it gets its own line.
+    const key = `${h.marketHashName}|${h.version}|${h.pattern ?? ""}`;
     groups.set(key, [...(groups.get(key) ?? []), h]);
   }
   return [...groups.values()];
@@ -361,12 +372,14 @@ function HoldingGroup({
   locked,
   picked,
   onPick,
+  onPattern,
   actions,
 }: {
   items: Row[];
   locked: Set<number>;
   picked: number[];
   onPick: (ids: number[]) => void;
+  onPattern: (id: number, pattern: number | null) => Promise<boolean>;
   actions: (h: Row) => React.ReactNode;
 }) {
   const { money } = useMoney();
@@ -414,7 +427,15 @@ function HoldingGroup({
               </span>
             )}
           </div>
-          <PatternHint name={first.marketHashName} />
+          {items.length === 1 || first.pattern != null ? (
+            <PatternField
+              key={first.pattern}
+              holding={first}
+              onSave={onPattern}
+            />
+          ) : (
+            <PatternHint name={first.marketHashName} />
+          )}
         </div>
         <div className="text-right text-sm">
           <div>
@@ -455,7 +476,9 @@ function HoldingGroup({
       {items.length > 1 && (
         <details className="mt-2 text-sm">
           <summary className="cursor-pointer text-muted hover:text-text">
-            Sell or delete one
+            {patternKind(first.marketHashName)
+              ? "Sell, delete or add a pattern"
+              : "Sell or delete one"}
           </summary>
           <ul className="mt-2 divide-y divide-line">
             {order.map((h) => (
@@ -472,6 +495,9 @@ function HoldingGroup({
                     </span>
                   )}
                 </span>
+                {first.pattern == null && (
+                  <PatternField holding={h} onSave={onPattern} />
+                )}
                 <span className="text-muted">{unlocks(h)}</span>
                 <span className="flex items-center gap-3">{actions(h)}</span>
               </li>
@@ -480,6 +506,83 @@ function HoldingGroup({
         </details>
       )}
     </li>
+  );
+}
+
+/** The pattern number of one skin you hold, and what it does to the price. */
+function PatternField({
+  holding: h,
+  onSave,
+}: {
+  holding: Row;
+  onSave: (id: number, pattern: number | null) => Promise<boolean>;
+}) {
+  const [text, setText] = useState(h.pattern == null ? "" : String(h.pattern));
+  const [open, setOpen] = useState(h.pattern == null);
+  const [busy, setBusy] = useState(false);
+  if (!patternKind(h.marketHashName)) return null;
+  if (!open)
+    return (
+      <p className="text-sm">
+        Pattern <strong className="num">{h.pattern}</strong>
+        {h.look && `, ${h.look}`}
+        {h.special && (
+          <strong className="text-good">
+            {h.times == null
+              ? ", rare. Too few sales to price it, so check CSFloat."
+              : `, sells for about ${h.times < 10 ? h.times.toFixed(1) : Math.round(h.times)}x normal`}
+          </strong>
+        )}{" "}
+        <button
+          className="text-accent underline"
+          aria-label="Change pattern"
+          onClick={() => setOpen(true)}
+        >
+          Change
+        </button>
+      </p>
+    );
+  return (
+    <form
+      className="mt-1 flex flex-wrap items-center gap-2 text-sm"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setBusy(true);
+        void onSave(h.id, text ? Number(text) : null).then((ok) => {
+          setBusy(false);
+          if (ok && text) setOpen(false);
+        });
+      }}
+    >
+      <label className="flex items-center gap-2">
+        <Term k="pattern">Pattern number</Term>
+        <PatternInput value={text} onChange={setText} />
+      </label>
+      <button
+        className="btn px-3 py-1"
+        disabled={busy || (!text && h.pattern == null)}
+      >
+        {busy ? "Checking sales..." : "Save"}
+      </button>
+    </form>
+  );
+}
+
+function PatternInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <input
+      className="input num w-20"
+      inputMode="numeric"
+      aria-label="Pattern number"
+      value={value}
+      onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 4))}
+    />
   );
 }
 
@@ -498,7 +601,7 @@ export function NextSteps({
     sell: (s) =>
       `Sell ${s.marketHashName}: unlocked, worth ${money(s.gainCents)} more than you paid`,
     hold: (s) =>
-      `${s.marketHashName} is unlocked, but ${s.gainCents == null ? "has no market price" : s.gainCents === 0 ? "selling now only gets back what you paid" : `selling now loses ${money(-s.gainCents)}`}. Hold or use it in a trade-up.`,
+      `${s.marketHashName} ${s.special ? `has a rare pattern${s.gainCents == null ? " with too few sales to price. Look at CSFloat before you sell it." : `. Selling now loses ${money(-s.gainCents)}, so hold it.`}` : `is unlocked, but ${s.gainCents == null ? "has no market price" : s.gainCents === 0 ? "selling now only gets back what you paid" : `selling now loses ${money(-s.gainCents)}`}. ${s.limited ? "Trade-ups don't take it, so hold it or sell it." : "Hold or use it in a trade-up."}`}`,
     wait: (s) => `${s.marketHashName} unlocks ${day(s.at)}`,
   };
   // Ten of the same skin are one line, not ten.
@@ -603,6 +706,8 @@ function AddPurchase({
   const [date, setDate] = useState(today);
   const [source, setSource] = useState<MarketplaceId>("skinport");
   const [count, setCount] = useState("1");
+  const [pattern, setPattern] = useState("");
+  const hasPattern = patternKind(name) != null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -612,6 +717,7 @@ function AddPurchase({
         marketHashName: name,
         costCents: toUsdCents(price),
         float: float ? Number(float) : null,
+        pattern: hasPattern && pattern ? Number(pattern) : null,
         boughtAt: new Date(`${date}T12:00:00`).getTime(),
         source,
       });
@@ -620,6 +726,7 @@ function AddPurchase({
     setName("");
     setPrice("");
     setFloat("");
+    setPattern("");
     setCount("1");
   }
 
@@ -661,6 +768,12 @@ function AddPurchase({
           placeholder="0.1534"
         />
       </label>
+      {hasPattern && (
+        <label className="flex flex-col gap-1">
+          <span className="text-muted">Pattern (optional)</span>
+          <PatternInput value={pattern} onChange={setPattern} />
+        </label>
+      )}
       <label className="flex flex-col gap-1">
         <span className="text-muted">Bought on</span>
         <input
@@ -762,10 +875,13 @@ function RecordTradeUp({
   onRecord: (output: {
     marketHashName: string;
     float: number | null;
+    pattern: number | null;
   }) => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [float, setFloat] = useState("");
+  const [pattern, setPattern] = useState("");
+  const hasPattern = patternKind(name) != null;
   if (count === 0)
     return (
       <p className="text-sm text-muted">
@@ -782,6 +898,7 @@ function RecordTradeUp({
         void onRecord({
           marketHashName: name,
           float: float ? Number(float) : null,
+          pattern: hasPattern && pattern ? Number(pattern) : null,
         });
       }}
     >
@@ -806,6 +923,12 @@ function RecordTradeUp({
               onChange={(e) => setFloat(e.target.value.replace(/[^\d.]/g, ""))}
             />
           </label>
+          {hasPattern && (
+            <label className="flex flex-col gap-1">
+              <span className="text-muted">Pattern (optional)</span>
+              <PatternInput value={pattern} onChange={setPattern} />
+            </label>
+          )}
           <button className="btn-primary">Record trade-up</button>
         </>
       )}

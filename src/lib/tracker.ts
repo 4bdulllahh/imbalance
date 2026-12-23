@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { DatabaseSync } from "node:sqlite";
 import { getMeta, setMeta, transaction } from "./db";
+import { MAX_PATTERN } from "./patterns";
 import { MARKETPLACE_IDS, MARKETPLACES, type MarketplaceId } from "./fees";
 
 export const DAY = 86_400_000;
@@ -29,6 +30,8 @@ export type Holding = {
   marketHashName: string;
   version: string;
   float: number | null;
+  /** Pattern number, when the user typed it. */
+  pattern: number | null;
   costCents: number;
   boughtAt: number;
   tradableAt: number;
@@ -45,11 +48,13 @@ export type Holding = {
 const name = z.string().trim().min(1).max(200);
 const cents = z.number().int().min(0).max(1e10);
 const floatValue = z.number().min(0).max(1).nullish();
+export const patternValue = z.number().int().min(0).max(MAX_PATTERN).nullish();
 
 export const buySchema = z.object({
   marketHashName: name,
   version: z.string().max(50).default(""),
   float: floatValue,
+  pattern: patternValue,
   costCents: cents,
   boughtAt: z.number().int().positive(),
   source: z.string().max(40).default("skinport"),
@@ -65,8 +70,8 @@ export function addHolding(
   return Number(
     db
       .prepare(
-        `INSERT INTO holdings (market_hash_name, version, float_value, cost_cents, bought_at, tradable_at, source, note)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO holdings (market_hash_name, version, float_value, cost_cents, bought_at, tradable_at, source, note, pattern)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         b.marketHashName,
@@ -77,6 +82,7 @@ export function addHolding(
         tradableAt,
         b.source,
         b.note ?? null,
+        b.pattern ?? null,
       ).lastInsertRowid,
   );
 }
@@ -118,7 +124,12 @@ export function markSold(
 export function recordTradeUp(
   db: DatabaseSync,
   inputIds: number[],
-  output: { marketHashName: string; version?: string; float?: number | null },
+  output: {
+    marketHashName: string;
+    version?: string;
+    float?: number | null;
+    pattern?: number | null;
+  },
   at: number,
 ): number {
   if (inputIds.length !== 10 && inputIds.length !== 5)
@@ -133,6 +144,7 @@ export function recordTradeUp(
       marketHashName: output.marketHashName,
       version: output.version ?? "",
       float: output.float ?? null,
+      pattern: output.pattern ?? null,
       costCents: inputs.reduce((s, h) => s + h.costCents, 0),
       boughtAt: at,
       source: "trade-up",
@@ -150,6 +162,15 @@ export function recordTradeUp(
   });
 }
 
+export function setPattern(
+  db: DatabaseSync,
+  id: number,
+  pattern: number | null,
+): void {
+  getHolding(db, id);
+  db.prepare("UPDATE holdings SET pattern = ? WHERE id = ?").run(pattern, id);
+}
+
 export function deleteHolding(db: DatabaseSync, id: number): void {
   getHolding(db, id);
   db.prepare("DELETE FROM holdings WHERE id = ?").run(id);
@@ -161,6 +182,7 @@ const toHolding = (r: Row): Holding => ({
   marketHashName: String(r.market_hash_name),
   version: String(r.version),
   float: r.float_value == null ? null : Number(r.float_value),
+  pattern: r.pattern == null ? null : Number(r.pattern),
   costCents: Number(r.cost_cents),
   boughtAt: Number(r.bought_at),
   tradableAt: Number(r.tradable_at),
@@ -220,6 +242,7 @@ const exportSchema = z.object({
       marketHashName: name,
       version: z.string().max(50),
       float: floatValue,
+      pattern: patternValue,
       costCents: cents,
       boughtAt: z.number().int(),
       tradableAt: z.number().int(),
@@ -254,8 +277,8 @@ export function importTracker(db: DatabaseSync, data: unknown): number {
     db.exec("DELETE FROM holdings");
     const ins = db.prepare(
       `INSERT INTO holdings (id, market_hash_name, version, float_value, cost_cents, bought_at, tradable_at, source,
-         status, used_in, sold_cents, sold_net_cents, sold_on, sold_at, note)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         status, used_in, sold_cents, sold_net_cents, sold_on, sold_at, note, pattern)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     for (const h of holdings) {
       ins.run(
@@ -274,6 +297,7 @@ export function importTracker(db: DatabaseSync, data: unknown): number {
         h.soldOn ?? null,
         h.soldAt ?? null,
         h.note ?? null,
+        h.pattern ?? null,
       );
     }
     if (settings) saveSettings(db, settings);
