@@ -58,7 +58,7 @@ function useReadyCount(path: string) {
 function ReadyBadge({ count }: { count: number }) {
   if (!count) return null;
   return (
-    <span className="num rounded-full bg-accent px-1.5 text-xs leading-4 text-black">
+    <span className="num rounded-full bg-accent px-1.5 text-xs leading-4 text-white dark:text-black">
       {count}
       <span className="sr-only"> ready</span>
     </span>

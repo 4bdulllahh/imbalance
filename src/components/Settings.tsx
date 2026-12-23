@@ -26,7 +26,7 @@ const FIELDS: {
   {
     key: "autoUpdateMinutes",
     label: "Auto update prices",
-    unit: "minutes (0 = off)",
+    unit: "minutes, 0 = off",
     min: 0,
     help: "Old prices always update once when you open Imbalance. This also updates them this often while a tab stays open. 0 turns that off; otherwise 5 or more.",
   },

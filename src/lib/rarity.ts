@@ -12,7 +12,7 @@ export const RARITY_COLORS: Record<string, string> = {
 
 /** A rarity colour mixed toward the theme's text colour, so names stay readable on any background. */
 export const readable = (color: string) =>
-  `color-mix(in oklab, ${color} 72%, var(--text))`;
+  `color-mix(in oklab, ${color} var(--name-mix), var(--text))`;
 
 /** Colour for a market item name, using the skin's rarity; knives and gloves ("★") are gold. */
 export const nameColor = (name: string, rarity?: string | null) =>

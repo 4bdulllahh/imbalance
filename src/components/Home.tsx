@@ -42,7 +42,6 @@ type TrackerData = {
 
 export function Home() {
   const prefs = usePrefs();
-  const { status } = usePrices();
   const [tracker, setTracker] = useState<TrackerData | null>(null);
   const [loads, setLoads] = useState(0);
   const [selected, setSelected] = useState<ScanContract | null>(null);

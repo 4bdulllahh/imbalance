@@ -15,17 +15,21 @@ on your PC.
 > Not financial advice. Skin prices move fast and trade-ups are gambles with odds. Only
 > spend what you can afford to lose.
 
+![Home: today's best trade-up with its cost, average profit and chance to win or lose](docs/home.png)
+
 ## What it does
 
-| Page          | What you get                                                                                                                                            |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard** | Update skins and prices, your next steps ("sell this", "come back on Tue"), a plain-English search ("purple trade-ups under 20") and an AI question box |
-| **Trade-ups** | Profitable contracts for any rarity, mixing collections and cheap filler skins. Exact float maths, fees, odds, days to finish, risk check               |
-| **Deals**     | Skins listed below their 30-day price that sell often enough to flip, with dip and rebound signals, price charts and a Steam price check                |
-| **Skins**     | Every skin with images, float ranges, prices per wear, charts and CSFloat listings with special-float badges (0.00x, best of a wear and so on)          |
-| **Tracker**   | Log buys, sales and trade-ups. See what it is all worth after fees, when each item can be traded again, and back it up                                  |
+| Page          | What you get                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home**      | Today's best trade-up for your budget and today's best deals. Or pick another Home: your budget, your money, or your first trade-up step by step                          |
+| **Trade-ups** | Profitable contracts as simple cards: cost, average profit, chance to win or lose, worst case. Each opens a plan: buy, log, trade up, sell. Pro view shows the full table |
+| **Deals**     | Skins listed below their usual price that sell often enough to flip, with price charts, the odds of the price coming back and what you lose if it doesn't                 |
+| **My skins**  | What you bought, traded up and sold, what it is worth after fees, when each skin unlocks, your progress and profit chart, and a backup                                    |
+| **Practice**  | $100 of fake money to try trade-ups at today's real prices and odds                                                                                                       |
 
-Prices show in your currency (pick it in the header). Dark and light themes.
+Search any skin from the top of every page for its prices per wear, float range, charts and
+listings. Tap an underlined word like "float" to see what it means. Prices show in your
+currency, in a dark or light theme.
 
 ## How to run it
 
@@ -70,10 +74,12 @@ in the `imbalance` folder and run `npm start`.
 
 ### 3. First run
 
-1. A popup lists the optional API keys. You can close it and add keys later (see below).
-2. On the **Dashboard**, click **Update skin list**, then **Update prices**. Both take a few
-   seconds. Prices can be updated again every 5 minutes (Skinport's limit).
-3. Open **Trade-ups**, pick a rarity and click **Scan**.
+1. Prices load by themselves. It takes under a minute the first time.
+2. Answer three quick questions (or skip them): your experience, currency and budget.
+3. Home shows the best trade-up for you. Open it for the plan, or try it with fake money first.
+
+Prices update when you open the app if they are more than an hour old. Click the price age at
+the top to update them yourself, at most every 5 minutes (Skinport's limit).
 
 ### Updating
 
@@ -88,7 +94,7 @@ exchange rates are free and need no key. Keys only unlock extras, and all of the
 | Key                  | What it unlocks                    | Where to get it                                                  |
 | -------------------- | ---------------------------------- | ---------------------------------------------------------------- |
 | `CSFLOAT_API_KEY`    | Live listings with exact floats    | [csfloat.com/profile](https://csfloat.com/profile)               |
-| `GEMINI_API_KEY`     | AI advisor and plain-English Find  | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| `GEMINI_API_KEY`     | AI box: find or ask in plain words | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
 | `GROQ_API_KEY`       | AI advisor (if you have no Gemini) | [console.groq.com/keys](https://console.groq.com/keys)           |
 | `OPENROUTER_API_KEY` | AI advisor (free models)           | [openrouter.ai/keys](https://openrouter.ai/keys)                 |
 
@@ -130,7 +136,7 @@ Stuck? [Video guides on YouTube](https://www.youtube.com/results?search_query=ho
 
 ### Adding a key to Imbalance
 
-**Easy way:** with the app running, click **API keys** in the top right, paste the key into
+**Easy way:** with the app running, open the menu in the top right, pick **API keys**, paste the key into
 its box and click **Save**. It works straight away, no restart needed.
 
 **By hand:** copy `.env.example` to a new file called `.env.local` in the `imbalance` folder
@@ -146,14 +152,14 @@ GROQ_API_KEY=
 Leave a line empty if you don't have that key. `.env.local` is ignored by git, so your keys
 never get uploaded. Never paste your keys into an issue, a screenshot or a chat.
 
-The AI only comments on numbers Imbalance worked out. It never does the maths.
+The AI box only shows up once you add a key. The AI only comments on numbers Imbalance worked out. It never does the maths.
 
 ## Good to know
 
-- **"Hide risky contracts" is on by default.** Contracts whose value comes mostly from
+- **Risky contracts are hidden by default.** Contracts whose value comes mostly from
   skins that hardly ever sell look great on paper and lose money in real life.
 - **Charts fill up over time.** The app saves prices every 6 hours while you use it.
-- **New items are trade locked for 7 days.** Change this on the Tracker page if it changes.
+- **New items are trade locked for 7 days.** Change this under My skins, Settings and backup.
 
 ## Troubleshooting
 
@@ -170,7 +176,7 @@ The AI only comments on numbers Imbalance worked out. It never does the maths.
 Prices, skins and your tracker are saved in `data/imbalance.db` on your PC. API keys are saved
 in `.env.local`. Neither is ever uploaded or committed to git. The app only talks to the price
 and skin APIs, the exchange rate API, and your chosen AI provider if you add a key. Your
-tracker is only sent to the AI when you ask it a question on the Dashboard.
+tracker is only sent to the AI when you ask it a question on Home.
 
 ## For developers
 
