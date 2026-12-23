@@ -26,3 +26,14 @@ export function formatIn(
     return `${((usdCents / 100) * rate).toFixed(2)} ${currency}`;
   }
 }
+
+/** A chance as text. Never rounds up to 100% or down to 0% when it isn't exactly that. */
+export function pct(x: number): string {
+  if (x > 0 && x < 0.001) return "under 0.1%";
+  if (x < 1 && x >= 0.995) return "over 99%";
+  return `${(x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0)}%`;
+}
+
+/** The other side of a chance, rounded so the two always add up to 100%. */
+export const otherPct = (x: number) =>
+  x >= 0.1 && x <= 0.9 ? `${100 - Math.round(x * 100)}%` : pct(1 - x);

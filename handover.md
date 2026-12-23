@@ -139,7 +139,7 @@ show the chance and size of a loss, never fake urgency.
 | M22 | New look: colours, rarity glow, bold numbers, image placeholders            | M    | ✅ done |
 | M23 | New menu: 5 links, skin search, gear menu, bottom bar on phones             | M    | ✅ done |
 | M24 | Smooth motion, respecting "reduce motion"                                   | S    | ✅ done |
-| M25 | Trade-up cards, table behind Pro view                                       | M    | todo    |
+| M25 | Trade-up cards, table behind Pro view                                       | M    | ✅ done |
 | M26 | Contract popup: plain summary, buy, log, come back                          | M    | todo    |
 | M27 | Tap to explain, plainer wording                                             | S    | todo    |
 | M28 | Home: best pick, next steps, 4 home choices                                 | M    | todo    |

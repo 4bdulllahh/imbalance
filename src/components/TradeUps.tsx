@@ -1,70 +1,66 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import type { FoundContract } from "@/lib/finder";
-import type { Outcome } from "@/lib/tradeup";
-import { isTier, nextTier, TIERS, type Tier } from "@/lib/tradeup";
-import { isMarketplaceId, MARKETPLACES, type MarketplaceId } from "@/lib/fees";
-import { riskNotes, THIN_MARKET } from "@/lib/risk";
-import { RARITY_COLORS, readable } from "@/lib/rarity";
-import { useMoney } from "./Money";
 import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import type { ScanContract } from "@/lib/scan";
+import { isTier, TIERS, type Tier } from "@/lib/tradeup";
+import { isMarketplaceId, MARKETPLACES, type MarketplaceId } from "@/lib/fees";
 import { urlFlag, urlNumber } from "@/lib/filters";
-import { AskAi } from "./AskAi";
-import type { ContractTimeline } from "@/lib/timeline";
-import { FloatBadges } from "./FloatBadges";
+import { pct } from "@/lib/format";
+import { riskNotes } from "@/lib/risk";
+import { RARITY_COLORS, readable } from "@/lib/rarity";
 import { WEARS } from "@/lib/wear";
-import { SkinImage, Field, Modal, numeric, SortTh, Stat, useSort } from "./ui";
+import { CardSkeleton, ContractCard } from "./ContractCard";
+import { ContractDetail } from "./ContractDetail";
+import { useMoney } from "./Money";
+import { usePrices } from "./Prices";
+import { Field, numeric, SkinImage, SortTh, useSort } from "./ui";
+import { savePrefs, usePrefs } from "./usePrefs";
 
-const TIER_SHORT: Record<Tier, string> = {
-  "Consumer Grade": "Consumer (grey)",
-  "Industrial Grade": "Industrial (light blue)",
-  "Mil-Spec Grade": "Mil-Spec (blue)",
-  Restricted: "Restricted (purple)",
-  Classified: "Classified (pink)",
-  Covert: "Covert (red) to knife",
+const TIER_LABEL: Record<Tier, { name: string; color: string }> = {
+  "Consumer Grade": { name: "Consumer", color: "white" },
+  "Industrial Grade": { name: "Industrial", color: "light blue" },
+  "Mil-Spec Grade": { name: "Mil-Spec", color: "blue" },
+  Restricted: { name: "Restricted", color: "purple" },
+  Classified: { name: "Classified", color: "pink" },
+  Covert: { name: "Covert", color: "red, gives a knife or gloves" },
 };
 
-type ApiOutcome = Outcome & { volume30d: number };
-type ApiContract = Omit<FoundContract, "result"> & {
-  timeline: ContractTimeline;
-  risky: boolean;
-  grossEvCents: number;
-  evByMarket: Record<MarketplaceId, number>;
-  bestCents: number;
-  worstCents: number;
-  result: Omit<FoundContract["result"], "outcomes"> & {
-    outcomes: ApiOutcome[];
-  };
-};
-type Scan = { tier: Tier; market: MarketplaceId; contracts: ApiContract[] };
-
-const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`;
 const tone = (cents: number) => (cents >= 0 ? "text-good" : "text-bad");
-const colorOf = (t: Tier | "Rare") => RARITY_COLORS[t];
-
-const contractRisks = (c: ApiContract) =>
+const contractRisks = (c: ScanContract) =>
   riskNotes(c.result.outcomes, c.result.evCents);
+const colorOf = (t: Tier) => RARITY_COLORS[t];
+
+const CARD_SORTS = {
+  profit: { label: "Highest profit", key: "profit", dir: "desc" },
+  odds: { label: "Best chance", key: "odds", dir: "desc" },
+  roi: { label: "Most profit per dollar", key: "roi", dir: "desc" },
+  cost: { label: "Cheapest", key: "cost", dir: "asc" },
+} as const;
+const PAGE = 24;
 
 const COLUMNS = {
-  inputs: (c: ApiContract) => c.inputs[0].option.skinName,
-  cost: (c: ApiContract) => c.result.costCents,
-  ev: (c: ApiContract) => c.result.evCents,
-  gross: (c: ApiContract) => c.grossEvCents,
-  steam: (c: ApiContract) => c.evByMarket.steam,
-  skinport: (c: ApiContract) => c.evByMarket.skinport,
-  csfloat: (c: ApiContract) => c.evByMarket.csfloat,
-  profit: (c: ApiContract) => c.result.profitCents,
-  roi: (c: ApiContract) => c.result.roiPercent,
-  odds: (c: ApiContract) => c.result.oddsToProfit,
-  best: (c: ApiContract) => c.bestCents,
-  worst: (c: ApiContract) => c.worstCents,
-  days: (c: ApiContract) => c.timeline.totalDays,
-  risk: (c: ApiContract) => (c.risky ? 1 : 0),
+  inputs: (c: ScanContract) => c.inputs[0].option.skinName,
+  cost: (c: ScanContract) => c.result.costCents,
+  ev: (c: ScanContract) => c.result.evCents,
+  gross: (c: ScanContract) => c.grossEvCents,
+  steam: (c: ScanContract) => c.evByMarket.steam,
+  skinport: (c: ScanContract) => c.evByMarket.skinport,
+  csfloat: (c: ScanContract) => c.evByMarket.csfloat,
+  profit: (c: ScanContract) => c.result.profitCents,
+  roi: (c: ScanContract) => c.result.roiPercent,
+  odds: (c: ScanContract) => c.result.oddsToProfit,
+  best: (c: ScanContract) => c.bestCents,
+  worst: (c: ScanContract) => c.worstCents,
+  days: (c: ScanContract) => c.timeline.totalDays,
+  risk: (c: ScanContract) => (c.risky ? 1 : 0),
 };
 
 export function TradeUps() {
   const { money, rates, currency } = useMoney();
+  const { status, busy } = usePrices();
+  const prefs = usePrefs();
+  const rate = rates[currency] ?? 1;
   // Filters can arrive in the URL from the plain-English search.
   const params = useSearchParams();
   const [tier, setTier] = useState<Tier>(() => {
@@ -81,160 +77,249 @@ export function TradeUps() {
   const [minBudget, setMinBudget] = useState(() =>
     urlNumber(params, "min", ""),
   );
-  const [budget, setBudget] = useState(() => urlNumber(params, "max", ""));
+  // Null until the user types: then the saved budget fills in.
+  const [typedMax, setTypedMax] = useState<string | null>(
+    () => urlNumber(params, "max", "") || null,
+  );
+  const max =
+    typedMax ??
+    (prefs.budgetCents
+      ? String(Math.round((prefs.budgetCents / 100) * rate * 100) / 100)
+      : "");
   const [hideRisky, setHideRisky] = useState(() =>
     urlFlag(params, "hideRisky", true),
   );
   const [state, setState] = useState<{
-    loading: boolean;
+    query: string;
     error?: string;
-    scan?: Scan;
-  }>({ loading: false });
-  const [selected, setSelected] = useState<ApiContract | null>(null);
-  const rows = useMemo(() => state.scan?.contracts ?? [], [state.scan]);
-  const sort = useSort(rows, COLUMNS, "profit");
+    contracts: ScanContract[];
+  }>({ query: "", contracts: [] });
+  const [selected, setSelected] = useState<ScanContract | null>(null);
+  const [show, setShow] = useState(PAGE);
+  const sort = useSort(state.contracts, COLUMNS, "profit");
 
-  async function scan() {
-    setState((s) => ({ ...s, loading: true, error: undefined }));
-    try {
-      // Budget is typed in the shown currency; the server works in USD.
-      const usd = (v: string) => (v ? Number(v) / (rates[currency] ?? 1) : 0);
-      const q = new URLSearchParams({
+  // Amounts are typed in the shown currency; the server works in USD.
+  const usd = (v: string) => (v ? String(Number(v) / rate || "") : "");
+  const query = useMemo(
+    () =>
+      `${new URLSearchParams({
         tier,
         market,
         stattrak: stattrak ? "1" : "0",
         hideRisky: hideRisky ? "1" : "0",
-        budget: String(usd(budget) || ""),
-        minBudget: String(usd(minBudget) || ""),
-      });
-      const res = await fetch(`/api/tradeups?${q}`);
-      const json = (await res.json()) as {
-        error?: string;
-        contracts?: ApiContract[];
-      };
-      if (!res.ok) throw new Error(json.error ?? "Scan failed.");
-      setState({
-        loading: false,
-        scan: { tier, market, contracts: json.contracts ?? [] },
-      });
-    } catch (err) {
-      setState({
-        loading: false,
-        error: err instanceof Error ? err.message : "Scan failed.",
-      });
-    }
-  }
+        budget: usd(max),
+        minBudget: usd(minBudget),
+      })}#${status?.pricesSyncedAt ?? ""}`,
+    // usd only depends on rate.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tier, market, stattrak, hideRisky, max, minBudget, rate, status],
+  );
+  // Wait for prices: scanning old ones while new ones load would only be thrown away.
+  const ready = prefs.ready && status?.pricesSyncedAt != null && busy === null;
+  const loading = !ready || state.query !== query;
 
-  const scanTier = state.scan?.tier ?? tier;
-  const scanMarket = MARKETPLACES[state.scan?.market ?? market];
+  useEffect(() => {
+    if (!ready) return;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/tradeups?${query.split("#")[0]}`, { signal: ctrl.signal })
+        .then(async (res) => {
+          const json = (await res.json()) as {
+            error?: string;
+            contracts?: ScanContract[];
+          };
+          if (!res.ok) throw new Error(json.error ?? "The search failed.");
+          setState({ query, contracts: json.contracts ?? [] });
+          setShow(PAGE);
+        })
+        .catch((err: unknown) => {
+          if (ctrl.signal.aborted) return;
+          setState({
+            query,
+            contracts: [],
+            error:
+              err instanceof Error && !(err instanceof TypeError)
+                ? err.message
+                : "Could not search. Is Imbalance still running?",
+          });
+        });
+    }, 300);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [query, ready]);
+
+  const table = prefs.view === "table";
+  const cardSort =
+    Object.entries(CARD_SORTS).find(([, s]) => s.key === sort.key)?.[0] ??
+    "profit";
+  const scanTier = state.contracts[0]?.tier ?? tier;
+  const scanMarket = MARKETPLACES[state.contracts[0]?.market ?? market];
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Trade-ups</h1>
-        <p className="text-sm text-muted">
-          Set your filters, scan, and see which contracts pay after fees. Mixes
-          can use up to three different skins and collections. Inputs assume the
-          worst float of their wear, so lower floats only make it better.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Trade-ups</h1>
+          <p className="text-sm text-muted">
+            Trade 10 skins for 1 better skin. These are the ones that pay on
+            average, after fees.
+          </p>
+        </div>
+        <div
+          role="group"
+          aria-label="How to show trade-ups"
+          className="flex rounded-xl border border-line bg-panel p-1 text-sm"
+        >
+          {(["cards", "table"] as const).map((v) => (
+            <button
+              key={v}
+              aria-pressed={prefs.view === v}
+              className={`rounded-lg px-3 py-1 font-medium transition-colors ${prefs.view === v ? "bg-accent/15 text-accent" : "text-muted hover:text-text"}`}
+              onClick={() => savePrefs({ view: v })}
+            >
+              {v === "cards" ? "Simple" : "Pro view"}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {params.size > 0 && !state.scan && (
-        <p role="status" className="panel border-accent p-3 text-sm">
-          Filters set from your search. Check them, then click{" "}
-          <strong>Scan</strong>.
+      <div className="panel space-y-3 p-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <fieldset className="min-w-0">
+            <legend className="mb-1 text-xs text-muted">
+              Rarity you trade in
+            </legend>
+            <div className="flex flex-wrap gap-1.5">
+              {TIERS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={tier === t}
+                  title={TIER_LABEL[t].color}
+                  className="rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors"
+                  style={{
+                    color: readable(colorOf(t)),
+                    borderColor: tier === t ? colorOf(t) : "var(--border)",
+                    background:
+                      tier === t
+                        ? `color-mix(in oklab, ${colorOf(t)} 18%, transparent)`
+                        : undefined,
+                  }}
+                  onClick={() => setTier(t)}
+                >
+                  {TIER_LABEL[t].name}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <Field label={`Most to spend (${currency})`}>
+            <input
+              className="input w-32"
+              inputMode="decimal"
+              value={max}
+              onChange={(e) => setTypedMax(numeric(e.target.value))}
+              placeholder="Any"
+            />
+          </Field>
+          {!table && (
+            <Field label="Show first">
+              <select
+                className="input"
+                value={cardSort}
+                onChange={(e) => {
+                  const s =
+                    CARD_SORTS[e.target.value as keyof typeof CARD_SORTS];
+                  sort.setKey(s.key);
+                  sort.setDir(s.dir);
+                }}
+              >
+                {Object.entries(CARD_SORTS).map(([k, s]) => (
+                  <option key={k} value={k}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </div>
+        <details open={table || undefined}>
+          <summary className="cursor-pointer text-sm text-muted hover:text-text">
+            More filters
+          </summary>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <Field label="Type">
+              <select
+                className="input"
+                value={stattrak ? "st" : "normal"}
+                onChange={(e) => setStattrak(e.target.value === "st")}
+              >
+                <option value="normal">Normal</option>
+                <option value="st">StatTrak™</option>
+              </select>
+            </Field>
+            <Field label="Where you'll sell">
+              <select
+                className="input"
+                value={market}
+                onChange={(e) => setMarket(e.target.value as MarketplaceId)}
+              >
+                {Object.values(MARKETPLACES).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label} ({m.feeNote.split(" (")[0]})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={`Least to spend (${currency})`}>
+              <input
+                className="input w-32"
+                inputMode="decimal"
+                value={minBudget}
+                onChange={(e) => setMinBudget(numeric(e.target.value))}
+                placeholder="0"
+              />
+            </Field>
+            <label className="flex items-center gap-2 pb-2 text-sm">
+              <input
+                type="checkbox"
+                checked={hideRisky}
+                onChange={(e) => setHideRisky(e.target.checked)}
+              />
+              Hide risky ones
+            </label>
+          </div>
+        </details>
+      </div>
+
+      <p role="status" className="text-sm text-muted">
+        {loading
+          ? "Checking thousands of combinations..."
+          : state.contracts.length > 0 &&
+            `${state.contracts.length} trade-ups found. ${table ? "Click a column to sort, click a row for details." : "Pick one to see what to buy."}`}
+      </p>
+
+      {!loading && state.error && (
+        <p role="alert" className="text-sm text-bad">
+          {state.error}
+        </p>
+      )}
+      {!loading && !state.error && state.contracts.length === 0 && (
+        <p className="panel p-4 text-sm">
+          Nothing profitable here right now. Try another rarity
+          {max && ", or raise the most you want to spend"}.
         </p>
       )}
 
-      <form
-        className="panel grid grid-cols-2 items-end gap-3 p-3 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1.2fr_0.8fr_0.8fr_auto_auto]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void scan();
-        }}
-      >
-        <Field label="Rarity to put in" className="col-span-2 sm:col-span-1">
-          <select
-            className="input"
-            value={tier}
-            style={{ borderLeft: `4px solid ${colorOf(tier)}` }}
-            onChange={(e) => setTier(e.target.value as Tier)}
-          >
-            {TIERS.map((t) => (
-              <option key={t} value={t}>
-                {TIER_SHORT[t]}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Type">
-          <select
-            className="input"
-            value={stattrak ? "st" : "normal"}
-            onChange={(e) => setStattrak(e.target.value === "st")}
-          >
-            <option value="normal">Normal</option>
-            <option value="st">StatTrak™</option>
-          </select>
-        </Field>
-        <Field label="Sell on">
-          <select
-            className="input"
-            value={market}
-            onChange={(e) => setMarket(e.target.value as MarketplaceId)}
-          >
-            {Object.values(MARKETPLACES).map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label} ({m.feeNote.split(" (")[0]})
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={`Min spend (${currency})`}>
-          <input
-            className="input"
-            inputMode="decimal"
-            value={minBudget}
-            onChange={(e) => setMinBudget(numeric(e.target.value))}
-            placeholder="0"
-          />
-        </Field>
-        <Field label={`Max spend (${currency})`}>
-          <input
-            className="input"
-            inputMode="decimal"
-            value={budget}
-            onChange={(e) => setBudget(numeric(e.target.value))}
-            placeholder="Any"
-          />
-        </Field>
-        <label className="flex items-center gap-2 pb-2 text-sm">
-          <input
-            type="checkbox"
-            checked={hideRisky}
-            onChange={(e) => setHideRisky(e.target.checked)}
-          />
-          Hide risky
-        </label>
-        <button className="btn-primary h-[34px]" disabled={state.loading}>
-          {state.loading ? "Scanning..." : "Scan"}
-        </button>
-      </form>
-
-      {state.error && <p className="text-sm text-bad">{state.error}</p>}
-      {state.scan && rows.length === 0 && (
-        <p className="text-sm text-muted">
-          No contracts found. Try another rarity, or widen the budget.
-        </p>
-      )}
-
-      {rows.length > 0 && (
-        <>
-          <p className="text-sm text-muted">
-            {rows.length} contracts. Click a column to sort, click a row for the
-            full breakdown. Expected back and profit use {scanMarket.label}
-            &apos;s fee.
-          </p>
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <CardSkeleton key={i} />
+          ))}
+        </div>
+      ) : table ? (
+        state.contracts.length > 0 && (
           <div className="panel overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted">
@@ -427,329 +512,34 @@ export function TradeUps() {
               </tbody>
             </table>
           </div>
+        )
+      ) : (
+        <>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {sort.sorted.slice(0, show).map((c, i) => (
+              <li key={c.key} className="min-w-0">
+                <ContractCard
+                  contract={c}
+                  index={i % PAGE}
+                  onOpen={() => setSelected(c)}
+                />
+              </li>
+            ))}
+          </ul>
+          {state.contracts.length > show && (
+            <button
+              className="btn mx-auto block"
+              onClick={() => setShow((n) => n + PAGE)}
+            >
+              Show more
+            </button>
+          )}
         </>
       )}
 
       {selected && (
-        <ContractDetail
-          contract={selected}
-          tier={scanTier}
-          market={scanMarket.id}
-          onClose={() => setSelected(null)}
-        />
+        <ContractDetail contract={selected} onClose={() => setSelected(null)} />
       )}
     </div>
   );
-}
-
-type OutcomeSort = "profit" | "chance" | "price";
-
-function ContractDetail({
-  contract: c,
-  tier,
-  market,
-  onClose,
-}: {
-  contract: ApiContract;
-  tier: Tier;
-  market: MarketplaceId;
-  onClose: () => void;
-}) {
-  const { money } = useMoney();
-  const [order, setOrder] = useState<OutcomeSort>("profit");
-  const risks = contractRisks(c);
-  const cost = c.result.costCents;
-  const outTier = nextTier(tier);
-  const n = c.inputs.reduce((s, i) => s + i.count, 0);
-  const avgFloat =
-    c.inputs.reduce((s, i) => s + i.option.float * i.count, 0) / n;
-  // No-fee versions of the headline numbers, to show what fees cost you.
-  const oddsNoFee = c.result.outcomes
-    .filter((o) => (o.priceCents ?? 0) > cost)
-    .reduce((s, o) => s + o.probability, 0);
-  const roi = (ev: number) => `${((ev / cost) * 100).toFixed(1)}%`;
-  const outcomes = [...c.result.outcomes].sort((a, b) =>
-    order === "chance"
-      ? b.probability - a.probability
-      : order === "price"
-        ? (b.priceCents ?? 0) - (a.priceCents ?? 0)
-        : b.netCents - a.netCents,
-  );
-
-  return (
-    <Modal
-      size="xl"
-      onClose={onClose}
-      title="Trade-up contract"
-      subtitle={
-        <>
-          {n} {tier} skins in, one{" "}
-          <span style={{ color: readable(colorOf(outTier)) }}>
-            {outTier === "Rare" ? "knife or glove" : outTier}
-          </span>{" "}
-          out. Selling on {MARKETPLACES[market].label}.
-        </>
-      }
-    >
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-        <Stat label="Avg float">
-          <span className="font-mono">{avgFloat.toFixed(4)}</span>
-          <div className="text-xs font-normal text-muted">
-            {(c.result.avgNormFloat * 100).toFixed(1)}% of range
-          </div>
-        </Stat>
-        <Stat label="Cost" tone="bad">
-          {money(cost)}
-        </Stat>
-        <Stat label="Expected back" tone="accent">
-          {money(c.result.evCents)}
-          <div className="text-xs font-normal text-muted">
-            {money(c.grossEvCents)} no fee
-          </div>
-        </Stat>
-        <Stat
-          label="Profitability"
-          tone={c.result.profitCents >= 0 ? "good" : "bad"}
-        >
-          {roi(c.result.evCents)}
-          <div className="text-xs font-normal text-muted">
-            {roi(c.grossEvCents)} no fee
-          </div>
-        </Stat>
-        <Stat
-          label="Profit / trade"
-          tone={c.result.profitCents >= 0 ? "good" : "bad"}
-        >
-          <span className={tone(c.result.profitCents)}>
-            {money(c.result.profitCents)}
-          </span>
-          <div className="text-xs font-normal text-muted">
-            {money(c.grossEvCents - cost)} no fee
-          </div>
-        </Stat>
-        <Stat label="Odds to profit">
-          {pct(c.result.oddsToProfit)}
-          <div className="text-xs font-normal text-muted">
-            {pct(oddsNoFee)} no fee
-          </div>
-        </Stat>
-        <Stat label="Best item" tone="good">
-          {money(c.bestCents)}
-        </Stat>
-        <Stat label="Worst item" tone="bad">
-          {money(c.worstCents)}
-        </Stat>
-      </div>
-
-      <p className="mt-3 text-sm">
-        Takes about <strong>{Math.ceil(c.timeline.totalDays)} days</strong>: a{" "}
-        {c.timeline.holdDays}-day trade hold before you can sell what you get
-        (change it under My skins), then about {Math.ceil(c.timeline.sellDays)}{" "}
-        days to sell it at the usual price.
-      </p>
-      {risks.length > 0 && (
-        <ul className="mt-2 list-disc pl-5 text-sm text-bad">
-          {risks.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-      )}
-
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-2">
-        <h3 className="font-semibold">
-          Outcomes{" "}
-          <span className="text-sm font-normal text-muted">
-            ({outcomes.length}, green pays more than the cost after fees)
-          </span>
-        </h3>
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted">Sort</span>
-          <select
-            className="input"
-            value={order}
-            onChange={(e) => setOrder(e.target.value as OutcomeSort)}
-          >
-            <option value="profit">Profit: best first</option>
-            <option value="chance">Chance: highest first</option>
-            <option value="price">Price: highest first</option>
-          </select>
-        </label>
-      </div>
-      <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {outcomes.map((o) => (
-          <OutcomeCard
-            key={o.skin.id + (o.skin.phase ?? "")}
-            o={o}
-            cost={cost}
-            color={colorOf(outTier)}
-          />
-        ))}
-      </ul>
-
-      <h3 className="mt-6 mb-2 font-semibold">
-        Inputs{" "}
-        <span className="text-sm font-normal text-muted">(buy these)</span>
-      </h3>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        {c.inputs.map((i) => (
-          <li
-            key={i.option.marketHashName}
-            className="relative flex flex-col rounded-lg border border-line bg-bg p-2 text-sm"
-            style={{ borderTop: `3px solid ${colorOf(tier)}` }}
-          >
-            <span className="absolute top-1.5 right-2 rounded bg-panel px-1.5 font-mono text-xs font-semibold">
-              {i.count}x
-            </span>
-            <span className="truncate pr-8 text-xs text-muted">
-              {i.option.skinName.split(" | ")[0]}
-            </span>
-            <span
-              className="truncate font-medium"
-              style={{ color: readable(colorOf(tier)) }}
-            >
-              {i.option.skinName.split(" | ")[1] ?? i.option.skinName}
-            </span>
-            {i.option.image && (
-              <SkinImage
-                src={i.option.image}
-                glow={colorOf(tier)}
-                className="mx-auto my-1 h-16"
-              />
-            )}
-            <span className="text-center text-xs text-muted">
-              {i.option.wear}
-            </span>
-            <span className="text-center font-semibold">
-              {money(i.option.costCents)}{" "}
-              <span className="text-xs font-normal text-muted">each</span>
-            </span>
-            <span className="mt-1 text-center text-xs text-muted">
-              Float up to {i.option.float.toFixed(3)}
-              {i.option.owned ? " (yours)" : `, ${i.option.quantity} listed`}
-            </span>
-            {!i.option.owned && (
-              <a
-                className="mt-1 text-center text-xs text-accent hover:underline"
-                href={`https://skinport.com/market?search=${encodeURIComponent(i.option.marketHashName)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Buy on Skinport
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-6">
-        <AskAi topic="contract" data={contractForAi(c, risks)} />
-      </div>
-    </Modal>
-  );
-}
-
-function OutcomeCard({
-  o,
-  cost,
-  color,
-}: {
-  o: ApiOutcome;
-  cost: number;
-  color: string;
-}) {
-  const { money } = useMoney();
-  const profit = o.netCents - cost;
-  const profitNoFee = (o.priceCents ?? 0) - cost;
-  const [weapon, skin] = o.skin.name.includes(" | ")
-    ? o.skin.name.split(" | ")
-    : ["", o.skin.name];
-  return (
-    <li
-      className={`flex flex-col overflow-hidden rounded-lg border-2 bg-bg text-sm ${profit > 0 ? "border-good/70" : "border-bad/60"}`}
-    >
-      <div className="px-2 pt-2 text-center">
-        <div className="truncate text-xs text-muted">{weapon}</div>
-        <div
-          className="truncate font-medium"
-          style={{ color: readable(color) }}
-        >
-          {skin}
-          {o.skin.phase ? ` ${o.skin.phase}` : ""}
-        </div>
-      </div>
-      {o.skin.image && (
-        <SkinImage
-          src={o.skin.image}
-          glow={color}
-          className="mx-auto my-1 h-16"
-        />
-      )}
-      <div className="px-2 text-center text-xs text-muted">
-        {o.wear ?? "No wear"}{" "}
-        <span className="font-mono">{o.float.toFixed(4)}</span>
-        <FloatBadges
-          float={o.float}
-          min={o.skin.minFloat}
-          max={o.skin.maxFloat}
-        />
-      </div>
-      <div className="px-2 pb-1 text-center text-base font-semibold">
-        {money(o.priceCents)}
-      </div>
-      <div className="mt-auto grid grid-cols-[1fr_auto] border-t border-line text-xs">
-        <div className="space-y-0.5 p-1.5">
-          <div className={tone(profit)} title="Profit after the fee">
-            {profit >= 0 ? "+" : ""}
-            {money(profit)} <span className="text-muted">fees</span>
-          </div>
-          <div className={tone(profitNoFee)} title="Profit before any fee">
-            {profitNoFee >= 0 ? "+" : ""}
-            {money(profitNoFee)} <span className="text-muted">no fee</span>
-          </div>
-        </div>
-        <div className="flex items-center border-l border-line px-2 font-semibold text-accent">
-          {pct(o.probability)}
-        </div>
-      </div>
-      <div
-        className={`border-t border-line px-2 py-1 text-center text-[11px] ${o.volume30d < THIN_MARKET ? "text-bad" : "text-muted"}`}
-      >
-        {o.volume30d} sold in 30 days
-        {o.betterWear && (
-          <span className="block text-muted">
-            {o.betterWear.wear} under{" "}
-            {(o.betterWear.maxAvgNorm * 100).toFixed(1)}%
-          </span>
-        )}
-      </div>
-    </li>
-  );
-}
-
-/** The computed facts about a contract, compact, for the AI to comment on. */
-function contractForAi(c: ApiContract, risks: string[]) {
-  return {
-    costCents: c.result.costCents,
-    expectedValueAfterFeesCents: c.result.evCents,
-    profitCents: c.result.profitCents,
-    roiPercent: Math.round(c.result.roiPercent),
-    chanceToProfit: c.result.oddsToProfit,
-    days: c.timeline,
-    warnings: risks,
-    inputs: c.inputs.map((i) => ({
-      count: i.count,
-      item: i.option.marketHashName,
-      eachCents: i.option.costCents,
-      owned: Boolean(i.option.owned),
-    })),
-    outcomes: c.result.outcomes.map((o) => ({
-      item: o.skin.name,
-      wear: o.wear,
-      float: Number(o.float.toFixed(4)),
-      probability: Number(o.probability.toFixed(3)),
-      sellCents: o.priceCents,
-      afterFeeCents: o.netCents,
-      sales30d: o.volume30d,
-    })),
-  };
 }
