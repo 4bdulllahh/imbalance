@@ -98,12 +98,14 @@ export function ContractCard({
 
       <span className="block w-full text-sm">
         <span className="block truncate font-medium">
-          {c.inputs.map((i, n) => (
-            <span key={i.option.marketHashName + (i.option.owned ? "own" : "")}>
-              {n > 0 && " + "}
-              <SkinName name={i.option.skinName} rarity={c.tier} />
-            </span>
-          ))}
+          {[...new Set(c.inputs.map((i) => i.option.skinName))].map(
+            (name, n) => (
+              <span key={name}>
+                {n > 0 && " + "}
+                <SkinName name={name} rarity={c.tier} />
+              </span>
+            ),
+          )}
         </span>
         <span className="block truncate text-xs text-muted">
           {count} skins in, best result{" "}

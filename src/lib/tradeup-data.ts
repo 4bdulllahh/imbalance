@@ -1,10 +1,19 @@
 import type { DatabaseSync } from "node:sqlite";
+import { getMeta } from "./db";
 import type { InputOption } from "./finder";
 import { nextTier, type OutcomeSkin, type PriceFn, type Tier } from "./tradeup";
 import { marketHashName, WEARS, type WearName } from "./wear";
 import { listHoldings } from "./tracker";
 
 export type Variant = "normal" | "stattrak";
+
+/**
+ * "Limited Edition Item" skins from the Armory shop (e.g. Desert Eagle | Heat Treated). The
+ * catalog lists them as one collection, but they don't come from a real one, and nothing we
+ * found says the game takes them in a trade-up. Counted in, they look like free money, so
+ * they stay out until someone confirms it in CS2.
+ */
+const NOT_LIMITED = " AND sc.collection_id NOT LIKE 'collection-set-xpshop-%'";
 
 type PriceRow = {
   market_hash_name: string;
@@ -19,8 +28,13 @@ type PriceRow = {
   volume_90d: number | null;
 };
 
-/** Skinport prices keyed by "name|version". */
-function loadPrices(db: DatabaseSync) {
+type Prices = Map<string, PriceRow>;
+let loaded: { db: DatabaseSync; at: string; prices: Prices } | null = null;
+
+/** Skinport prices keyed by "name|version". Kept until the next price update. */
+function loadPrices(db: DatabaseSync): Prices {
+  const at = getMeta(db, "skinport_synced_at");
+  if (at && loaded?.db === db && loaded.at === at) return loaded.prices;
   const rows = db
     .prepare(
       `SELECT p.market_hash_name, p.version, p.min_cents, p.quantity, h.median_7d, h.volume_7d,
@@ -30,7 +44,11 @@ function loadPrices(db: DatabaseSync) {
        WHERE p.source = 'skinport'`,
     )
     .all() as PriceRow[];
-  return new Map(rows.map((r) => [`${r.market_hash_name}|${r.version}`, r]));
+  const prices = new Map(
+    rows.map((r) => [`${r.market_hash_name}|${r.version}`, r]),
+  );
+  if (at) loaded = { db, at, prices };
+  return prices;
 }
 
 /**
@@ -107,7 +125,7 @@ export function loadTierData(
       .prepare(
         `SELECT s.id, s.name, s.image, s.min_float, s.max_float, s.wears, sc.collection_id
          FROM skins s JOIN skin_collections sc ON sc.skin_id = s.id
-         WHERE s.rarity_name = ?${st}`,
+         WHERE s.rarity_name = ?${st}${NOT_LIMITED}`,
       )
       .all(next) as SkinRow[];
     for (const r of rows) {
@@ -123,11 +141,23 @@ export function loadTierData(
     }
   }
 
-  const priceRow = (skin: OutcomeSkin, wear: WearName | null) =>
-    prices.get(
-      `${marketHashName(skin.name, wear, variant)}|${skin.phase ?? ""}`,
-    );
-  const price: PriceFn = (skin, wear) => sellPrice(priceRow(skin, wear));
+  // A scan asks for the same few hundred prices hundreds of thousands of times, so keep the
+  // answers instead of building the market name each time.
+  type Row = PriceRow & { sellCents: number | null };
+  const rows = new Map<OutcomeSkin, Map<WearName | null, Row | undefined>>();
+  const priceRow = (skin: OutcomeSkin, wear: WearName | null) => {
+    let byWear = rows.get(skin);
+    if (!byWear) rows.set(skin, (byWear = new Map()));
+    if (!byWear.has(wear)) {
+      const r = prices.get(
+        `${marketHashName(skin.name, wear, variant)}|${skin.phase ?? ""}`,
+      );
+      byWear.set(wear, r && { ...r, sellCents: sellPrice(r) });
+    }
+    return byWear.get(wear);
+  };
+  const price: PriceFn = (skin, wear) =>
+    priceRow(skin, wear)?.sellCents ?? null;
   /** Sales in the last 30 days: low numbers mean the price may be fake or hard to sell at. */
   const volume30d = (skin: OutcomeSkin, wear: WearName | null) =>
     priceRow(skin, wear)?.volume_30d ?? 0;
@@ -136,7 +166,7 @@ export function loadTierData(
     .prepare(
       `SELECT s.id, s.name, s.image, s.min_float, s.max_float, s.wears, sc.collection_id
        FROM skins s JOIN skin_collections sc ON sc.skin_id = s.id
-       WHERE s.rarity_name = ?${st}`,
+       WHERE s.rarity_name = ?${st}${NOT_LIMITED}`,
     )
     .all(tier) as SkinRow[];
   const options: InputOption[] = [];

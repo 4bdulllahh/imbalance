@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { MARKETPLACES } from "./fees";
-import { findContracts, type InputOption } from "./finder";
+import { findContracts, profitCalculator, type InputOption } from "./finder";
 import { openDb } from "./db";
 import { saveCatalog } from "./catalog";
 import { saveSkinport } from "./prices/skinport";
 import { loadTierData, sellPrice } from "./tradeup-data";
 import { addHolding } from "./tracker";
-import type { OutcomeSkin } from "./tradeup";
+import { evaluateContract, type OutcomeSkin } from "./tradeup";
 
 const noFee = { ...MARKETPLACES.csfloat, net: (p: number) => p };
 const opt = (
@@ -34,6 +34,56 @@ const out = (id: string, collectionId: string): OutcomeSkin => ({
   minFloat: 0,
   maxFloat: 1,
   hasWear: true,
+});
+
+describe("profitCalculator", () => {
+  it("agrees to the cent with the full maths, across wears and shared collections", () => {
+    const skin = (id: string, col: string, min: number, max: number) => ({
+      ...out(id, col),
+      minFloat: min,
+      maxFloat: max,
+    });
+    const pools = new Map([
+      ["A", [skin("a1", "A", 0, 0.7), skin("a2", "A", 0.06, 0.8)]],
+      ["B", [skin("b1", "B", 0, 1), { ...out("b2", "B"), hasWear: false }]],
+      ["C", [skin("c1", "C", 0.1, 0.5)]],
+    ]);
+    const price = (s: OutcomeSkin, wear: string | null) =>
+      s.id === "a2" && wear === "Well-Worn"
+        ? null
+        : s.id.charCodeAt(0) * 7 +
+          s.id.charCodeAt(1) * 13 +
+          (wear?.length ?? 0) * 31;
+    const market = MARKETPLACES.steam;
+    const profit = profitCalculator("Restricted", pools, price, market);
+    const items = [
+      opt("A", 71, 0.069),
+      opt("A", 33, 0.379),
+      opt("B", 52, 0.9),
+      opt("C", 19, 0.15),
+    ];
+    for (const a of items)
+      for (const b of items)
+        for (const c of items)
+          for (let i = 1; i < 9; i++)
+            for (let j = 1; i + j < 10; j++) {
+              const parts = [
+                { option: a, count: i },
+                { option: b, count: j },
+                { option: c, count: 10 - i - j },
+              ];
+              const full = evaluateContract(
+                "Restricted",
+                parts.flatMap((p) =>
+                  Array<InputOption>(p.count).fill(p.option),
+                ),
+                pools,
+                price,
+                market,
+              );
+              expect(profit(parts)).toBe(full.profitCents);
+            }
+  });
 });
 
 describe("findContracts", () => {
@@ -209,6 +259,14 @@ describe("loadTierData", () => {
       (o) => o.owned,
     )!;
     expect(owned).toMatchObject({ quantity: 2, float: 0.31, costCents: 100 });
+
+    // The same skin as an Armory "Limited Edition Item" must never be suggested.
+    db.exec(
+      "PRAGMA foreign_keys = OFF; UPDATE skin_collections SET collection_id = 'collection-set-xpshop-wpn-01'",
+    );
+    const limited = loadTierData(db, "Restricted", "stattrak");
+    expect(limited.options).toHaveLength(0);
+    expect(limited.outcomes.size).toBe(0);
     const outSkin = d.outcomes.get("C")![0];
     expect(d.price(outSkin, "Field-Tested")).toBe(3000);
   });

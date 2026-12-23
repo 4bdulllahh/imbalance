@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ApiLimits } from "@/lib/limiter";
+import { formatAgo } from "@/lib/format";
+import { HomePicker } from "./Home";
+import { usePrices } from "./Prices";
 import { Field } from "./ui";
 
 const FIELDS: {
@@ -50,6 +53,7 @@ const FIELDS: {
 ];
 
 export function Settings() {
+  const { status, now, busy, update } = usePrices();
   const [limits, setLimits] = useState<Record<keyof ApiLimits, string> | null>(
     null,
   );
@@ -101,6 +105,30 @@ export function Settings() {
           page. API keys are in the menu at the top right.
         </p>
       </div>
+
+      <section className="panel grid gap-4 p-4 sm:grid-cols-2">
+        <div>
+          <h2 className="mb-2 font-semibold">Home page</h2>
+          <Field label="What Home shows" className="max-w-60">
+            <HomePicker />
+          </Field>
+        </div>
+        <div>
+          <h2 className="font-semibold">Skin list</h2>
+          <p className="mt-1 mb-2 text-sm text-muted">
+            {status
+              ? `${status.skins} skins, updated ${formatAgo(status.catalogSyncedAt, now)}. Updates by itself every week.`
+              : "Loading..."}
+          </p>
+          <button
+            className="btn"
+            disabled={busy !== null}
+            onClick={() => void update("catalog")}
+          >
+            {busy === "catalog" ? "Updating..." : "Update skin list now"}
+          </button>
+        </div>
+      </section>
 
       <form className="panel space-y-4 p-4" onSubmit={(e) => void save(e)}>
         <div>

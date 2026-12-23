@@ -360,6 +360,14 @@ export function NextSteps({
       `${s.marketHashName} is unlocked, but ${s.gainCents == null ? "has no market price" : s.gainCents === 0 ? "selling now only gets back what you paid" : `selling now loses ${money(-s.gainCents)}`}. Hold or use it in a trade-up.`,
     wait: (s) => `${s.marketHashName} unlocks ${day(s.at)}`,
   };
+  // Ten of the same skin are one line, not ten.
+  const groups = new Map<string, { step: NextStep; count: number }>();
+  for (const s of steps) {
+    const key = text[s.kind](s);
+    const g = groups.get(key);
+    if (g) g.count++;
+    else groups.set(key, { step: s, count: 1 });
+  }
   return (
     <section className="panel p-4">
       <h2 className="font-semibold">Next steps</h2>
@@ -370,9 +378,9 @@ export function NextSteps({
         </p>
       )}
       <ul className="mt-2 space-y-1 text-sm">
-        {steps.slice(0, 8).map((s) => (
+        {[...groups].slice(0, 8).map(([line, { step: s, count }]) => (
           <li
-            key={s.id}
+            key={line}
             className={
               s.kind === "sell"
                 ? "text-good"
@@ -381,7 +389,8 @@ export function NextSteps({
                   : ""
             }
           >
-            {text[s.kind](s)}
+            {count > 1 && <strong className="num">{count}x </strong>}
+            {line}
           </li>
         ))}
       </ul>
