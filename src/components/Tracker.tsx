@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useId, useState } from "react";
 import type { Holding, Portfolio, Settings } from "@/lib/tracker";
 import type { NextStep } from "@/lib/timeline";
 import { MARKETPLACES, type MarketplaceId } from "@/lib/fees";
 import { useMoney } from "./Money";
 import { ResultCard } from "./ResultCard";
-import { Modal, SkinImage } from "./ui";
+import { CountUp } from "./CountUp";
+import { Modal, SkinImage, SkinName } from "./ui";
 import { Term } from "./Term";
 import { FloatBadges } from "./FloatBadges";
-import { nameColor } from "@/lib/rarity";
+import { RARITY_COLORS } from "@/lib/rarity";
 
 type Row = Holding & {
   image: string | null;
@@ -127,158 +129,115 @@ export function Tracker() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          {
-            label: "Paid for what you hold",
-            value: money(p.investedCents),
-            cls: "",
-          },
-          { label: "Worth now", value: money(p.valueCents), cls: "" },
+          { label: "Paid for what you hold", cents: p.investedCents, cls: "" },
+          { label: "Worth now", cents: p.valueCents, cls: "" },
           {
             label: "Profit if you sold now",
-            value: money(p.unrealizedCents),
+            cents: p.unrealizedCents,
             cls: tone(p.unrealizedCents),
           },
           {
             label: "Profit already made",
-            value: money(p.realizedCents),
+            cents: p.realizedCents,
             cls: tone(p.realizedCents),
           },
-        ].map((c) => (
-          <div key={c.label} className="panel p-3">
-            <div className="text-xs text-muted">{c.label}</div>
-            <div className={`text-xl font-semibold ${c.cls}`}>{c.value}</div>
+        ].map((c, i) => (
+          <div
+            key={c.label}
+            className="panel rise p-4"
+            style={{ "--i": i } as React.CSSProperties}
+          >
+            <dt className="text-xs text-muted">{c.label}</dt>
+            <dd className={`num mt-1 text-2xl ${c.cls}`}>
+              <CountUp value={c.cents} format={money} />
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       <NextSteps steps={data.steps} comeBackAt={data.comeBackAt} />
 
-      <AddPurchase
-        onAdd={(item) => run({ action: "buy", item }, "Added to your tracker.")}
-        toUsdCents={toUsdCents}
-        currency={currency}
-      />
+      <details className="panel p-4" open={held.length === 0 || undefined}>
+        <summary className="cursor-pointer font-semibold">
+          Add a skin you bought
+        </summary>
+        <AddPurchase
+          onAdd={(item) =>
+            run({ action: "buy", item }, "Added to your tracker.")
+          }
+          toUsdCents={toUsdCents}
+          currency={currency}
+        />
+      </details>
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">What you hold ({held.length})</h2>
         {held.length === 0 ? (
-          <p className="text-sm text-muted">
-            Nothing yet. Add a purchase above.
-          </p>
-        ) : (
-          <div className="panel overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-muted">
-                <tr>
-                  <th className="p-2 font-normal">
-                    <span className="sr-only">Pick for trade-up</span>
-                  </th>
-                  <th className="p-2 font-normal">Item</th>
-                  <th className="p-2 font-normal">Paid</th>
-                  <th className="p-2 font-normal">Worth now</th>
-                  <th className="p-2 font-normal">Unlocks</th>
-                  <th className="p-2 font-normal" />
-                </tr>
-              </thead>
-              <tbody>
-                {held.map((h) => (
-                  <tr key={h.id} className="border-t border-line align-top">
-                    <td className="p-2">
-                      <input
-                        type="checkbox"
-                        aria-label={`Use ${h.marketHashName} in a trade-up`}
-                        checked={selected.includes(h.id)}
-                        onChange={(e) =>
-                          setSelected((s) =>
-                            e.target.checked
-                              ? [...s, h.id]
-                              : s.filter((x) => x !== h.id),
-                          )
-                        }
-                      />
-                    </td>
-                    <td className="p-2">
-                      <div className="flex items-center gap-2">
-                        {h.image && <SkinImage src={h.image} className="h-8" />}
-                        <span>
-                          <span
-                            style={{
-                              color: nameColor(h.marketHashName, h.rarity),
-                            }}
-                          >
-                            {h.marketHashName}
-                          </span>
-                          {h.float != null && (
-                            <span className="block font-mono text-xs text-muted">
-                              {h.float.toFixed(6)}
-                              <FloatBadges float={h.float} />
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="p-2">{money(h.costCents)}</td>
-                    <td className="p-2">
-                      {money(h.valueCents)}
-                      {h.valueCents != null && (
-                        <span
-                          className={`block text-xs ${tone(h.valueCents - h.costCents)}`}
-                        >
-                          {money(h.valueCents - h.costCents)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-2">
-                      {!locked.has(h.id) ? (
-                        <span className="text-good">Now</span>
-                      ) : (
-                        day(h.tradableAt)
-                      )}
-                    </td>
-                    <td className="p-2 text-right whitespace-nowrap">
-                      <SellButton
-                        holding={h}
-                        currency={currency}
-                        defaultMarket={data.settings.sellMarket}
-                        onSell={(soldCents, market) =>
-                          run(
-                            {
-                              action: "sell",
-                              id: h.id,
-                              soldCents,
-                              market,
-                              soldAt: Date.now(),
-                            },
-                            `Sold ${h.marketHashName}.`,
-                          )
-                        }
-                        toUsdCents={toUsdCents}
-                      />{" "}
-                      <button
-                        className="text-bad underline"
-                        onClick={() => {
-                          if (
-                            confirm(
-                              `Delete ${h.marketHashName} from your tracker? This can't be undone.`,
-                            )
-                          ) {
-                            void run(
-                              { action: "delete", id: h.id },
-                              "Deleted.",
-                            );
-                          }
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="panel p-5 text-sm">
+            <p>
+              Nothing yet. Pick a trade-up and press &quot;I bought these&quot;,
+              or add a skin above.
+            </p>
+            <Link href="/tradeups" className="btn-primary mt-3 inline-block">
+              Find a trade-up
+            </Link>
           </div>
+        ) : (
+          <ul className="space-y-2">
+            {groupHoldings(held).map((g) => (
+              <HoldingGroup
+                key={g[0].marketHashName + g[0].version}
+                items={g}
+                locked={locked}
+                picked={selected}
+                onPick={(ids) =>
+                  setSelected((s) => [
+                    ...s.filter((id) => !g.some((h) => h.id === id)),
+                    ...ids,
+                  ])
+                }
+                actions={(h) => (
+                  <>
+                    <SellButton
+                      holding={h}
+                      currency={currency}
+                      defaultMarket={data.settings.sellMarket}
+                      onSell={(soldCents, market) =>
+                        run(
+                          {
+                            action: "sell",
+                            id: h.id,
+                            soldCents,
+                            market,
+                            soldAt: Date.now(),
+                          },
+                          `Sold ${h.marketHashName}.`,
+                        )
+                      }
+                      toUsdCents={toUsdCents}
+                    />
+                    <button
+                      className="text-bad underline"
+                      onClick={() => {
+                        if (
+                          confirm(
+                            `Delete ${h.marketHashName} from My skins? This can't be undone.`,
+                          )
+                        ) {
+                          setSelected((s) => s.filter((id) => id !== h.id));
+                          void run({ action: "delete", id: h.id }, "Deleted.");
+                        }
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </>
+                )}
+              />
+            ))}
+          </ul>
         )}
         <RecordTradeUp
           count={selected.length}
@@ -370,6 +329,142 @@ export function Tracker() {
   );
 }
 
+/** Ten of the same skin belong together. */
+function groupHoldings(held: Row[]): Row[][] {
+  const groups = new Map<string, Row[]>();
+  for (const h of held) {
+    const key = `${h.marketHashName}|${h.version}`;
+    groups.set(key, [...(groups.get(key) ?? []), h]);
+  }
+  return [...groups.values()];
+}
+
+function HoldingGroup({
+  items,
+  locked,
+  picked,
+  onPick,
+  actions,
+}: {
+  items: Row[];
+  locked: Set<number>;
+  picked: number[];
+  onPick: (ids: number[]) => void;
+  actions: (h: Row) => React.ReactNode;
+}) {
+  const { money } = useMoney();
+  const [first] = items;
+  const paid = items.reduce((s, h) => s + h.costCents, 0);
+  const worth =
+    first.valueCents == null ? null : first.valueCents * items.length;
+  const waiting = items.filter((h) => locked.has(h.id));
+  const count = items.filter((h) => picked.includes(h.id)).length;
+  // Unlocked ones first, so a trade-up never picks a locked skin while a free one is left.
+  const order = [...items].sort((a, b) => a.tradableAt - b.tradableAt);
+  const unlocks = (h: Row) =>
+    locked.has(h.id) ? (
+      `Unlocks ${day(h.tradableAt)}`
+    ) : (
+      <span className="text-good">Unlocked</span>
+    );
+  return (
+    <li className="panel p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        {first.image && (
+          <SkinImage
+            src={first.image}
+            glow={RARITY_COLORS[first.rarity ?? ""]}
+            className="h-14"
+          />
+        )}
+        <div className="min-w-44 flex-1">
+          <div className="font-medium">
+            {items.length > 1 && (
+              <span className="num text-accent">{items.length}x </span>
+            )}
+            <SkinName name={first.marketHashName} rarity={first.rarity} />
+          </div>
+          <div className="text-sm text-muted">
+            {waiting.length === 0 || items.length === 1
+              ? unlocks(first)
+              : waiting.length === items.length
+                ? `Unlocks from ${day(Math.min(...waiting.map((h) => h.tradableAt)))}`
+                : `${items.length - waiting.length} unlocked, ${waiting.length} still locked`}
+            {items.length === 1 && first.float != null && (
+              <span className="ml-2 font-mono text-xs">
+                {first.float.toFixed(6)}
+                <FloatBadges float={first.float} />
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="text-right text-sm">
+          <div>
+            Worth <strong className="num">{money(worth)}</strong>
+          </div>
+          <div className="text-muted">
+            Paid {money(paid)}
+            {worth != null && (
+              <strong
+                className={`num ml-2 ${worth >= paid ? "text-good" : "text-bad"}`}
+              >
+                {worth > paid && "+"}
+                {money(worth - paid)}
+              </strong>
+            )}
+          </div>
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-muted">Used in a trade-up</span>
+          <select
+            className="input"
+            value={count}
+            onChange={(e) =>
+              onPick(order.slice(0, Number(e.target.value)).map((h) => h.id))
+            }
+          >
+            {Array.from({ length: Math.min(items.length, 10) + 1 }, (_, i) => (
+              <option key={i}>{i}</option>
+            ))}
+          </select>
+        </label>
+        {items.length === 1 && (
+          <div className="flex items-center gap-3 text-sm">
+            {actions(first)}
+          </div>
+        )}
+      </div>
+      {items.length > 1 && (
+        <details className="mt-2 text-sm">
+          <summary className="cursor-pointer text-muted hover:text-text">
+            Sell or delete one
+          </summary>
+          <ul className="mt-2 divide-y divide-line">
+            {order.map((h) => (
+              <li
+                key={h.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2"
+              >
+                <span className="flex-1">
+                  Paid {money(h.costCents)}
+                  {h.float != null && (
+                    <span className="ml-2 font-mono text-xs text-muted">
+                      {h.float.toFixed(6)}
+                      <FloatBadges float={h.float} />
+                    </span>
+                  )}
+                </span>
+                <span className="text-muted">{unlocks(h)}</span>
+                <span className="flex items-center gap-3">{actions(h)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </li>
+  );
+}
+
 export function NextSteps({
   steps,
   comeBackAt,
@@ -424,6 +519,44 @@ export function NextSteps({
   );
 }
 
+/** Text box that suggests exact market names while you type. */
+function ItemInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const id = useId();
+  const [names, setNames] = useState<string[]>([]);
+  return (
+    <>
+      <input
+        className="input"
+        list={id}
+        required
+        autoComplete="off"
+        value={value}
+        onChange={(e) => {
+          const q = e.target.value;
+          onChange(q);
+          if (q.trim().length < 2) return;
+          fetch(`/api/names?q=${encodeURIComponent(q)}`)
+            .then((r) => r.json() as Promise<{ names: string[] }>)
+            .then((r) => setNames(r.names))
+            .catch(() => setNames([]));
+        }}
+        placeholder="AK-47 | Redline (Field-Tested)"
+      />
+      <datalist id={id}>
+        {names.map((n) => (
+          <option key={n} value={n} />
+        ))}
+      </datalist>
+    </>
+  );
+}
+
 function AddPurchase({
   onAdd,
   toUsdCents,
@@ -434,21 +567,11 @@ function AddPurchase({
   currency: string;
 }) {
   const [name, setName] = useState("");
-  const [names, setNames] = useState<string[]>([]);
   const [price, setPrice] = useState("");
   const [float, setFloat] = useState("");
   const [date, setDate] = useState(today);
   const [source, setSource] = useState<MarketplaceId>("skinport");
   const [count, setCount] = useState("1");
-
-  function search(q: string) {
-    setName(q);
-    if (q.trim().length < 2) return;
-    fetch(`/api/names?q=${encodeURIComponent(q)}`)
-      .then((r) => r.json() as Promise<{ names: string[] }>)
-      .then((r) => setNames(r.names))
-      .catch(() => setNames([]));
-  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -472,24 +595,11 @@ function AddPurchase({
   return (
     <form
       onSubmit={(e) => void submit(e)}
-      className="panel flex flex-wrap items-end gap-3 p-4 text-sm"
+      className="mt-3 flex flex-wrap items-end gap-3 text-sm"
     >
-      <h2 className="w-full font-semibold">Add a purchase</h2>
       <label className="flex min-w-60 flex-1 flex-col gap-1">
-        <span className="text-muted">Item (exact market name)</span>
-        <input
-          className="input"
-          list="item-names"
-          required
-          value={name}
-          onChange={(e) => search(e.target.value)}
-          placeholder="AK-47 | Redline (Field-Tested)"
-        />
-        <datalist id="item-names">
-          {names.map((n) => (
-            <option key={n} value={n} />
-          ))}
-        </datalist>
+        <span className="text-muted">Skin</span>
+        <ItemInput value={name} onChange={setName} />
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-muted">Price each ({currency})</span>
@@ -567,7 +677,7 @@ function SellButton({
   if (!open)
     return (
       <button className="text-accent underline" onClick={() => setOpen(true)}>
-        Sold
+        I sold this
       </button>
     );
   return (
@@ -628,13 +738,14 @@ function RecordTradeUp({
   if (count === 0)
     return (
       <p className="text-sm text-muted">
-        Tick 10 skins (or 5 Coverts) above to record a trade-up you did.
+        Did a trade-up in CS2? Set how many of each skin you used above: 10 in
+        total, or 5 red ones.
       </p>
     );
   const ready = count === 10 || count === 5;
   return (
     <form
-      className="panel flex flex-wrap items-end gap-3 p-3 text-sm"
+      className="panel rise sticky bottom-20 z-10 flex flex-wrap items-end gap-3 border-accent p-4 text-sm md:bottom-4"
       onSubmit={(e) => {
         e.preventDefault();
         void onRecord({
@@ -644,21 +755,16 @@ function RecordTradeUp({
       }}
     >
       <p className="w-full">
-        {count} picked.{" "}
+        <strong className="num">{count}</strong> of 10 picked.{" "}
         {ready
           ? "What did you get?"
-          : "A trade-up needs exactly 10 (or 5 Coverts)."}
+          : "A trade-up needs exactly 10 skins, or 5 red ones."}
       </p>
       {ready && (
         <>
           <label className="flex min-w-60 flex-1 flex-col gap-1">
-            <span className="text-muted">Item you got (exact market name)</span>
-            <input
-              className="input"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
+            <span className="text-muted">Skin you got</span>
+            <ItemInput value={name} onChange={setName} />
           </label>
           <label className="flex flex-col gap-1">
             <span className="text-muted">Its float</span>
@@ -687,60 +793,64 @@ function SettingsAndBackup({
 }) {
   const [holdDays, setHoldDays] = useState(String(settings.holdDays));
   return (
-    <section className="panel flex flex-wrap items-end gap-4 p-4 text-sm">
-      <h2 className="w-full font-semibold">Settings and backup</h2>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted">Trade lock after buying (days)</span>
-        <input
-          className="input w-20"
-          inputMode="numeric"
-          value={holdDays}
-          onChange={(e) => setHoldDays(e.target.value.replace(/\D/g, ""))}
-          onBlur={() => void onSave({ holdDays: Number(holdDays) })}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span className="text-muted">Value items as if sold on</span>
-        <select
-          className="input"
-          value={settings.sellMarket}
-          onChange={(e) =>
-            void onSave({ sellMarket: e.target.value as MarketplaceId })
-          }
-        >
-          {Object.values(MARKETPLACES).map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <a className="btn" href="/api/tracker/export">
-        Download backup
-      </a>
-      <label className="btn cursor-pointer">
-        Restore backup
-        <input
-          type="file"
-          accept="application/json,.json"
-          className="sr-only"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (
-              !file ||
-              !confirm(
-                "Restoring replaces everything in your tracker with the backup. Continue?",
+    <details className="panel p-4 text-sm">
+      <summary className="cursor-pointer font-semibold">
+        Settings and backup
+      </summary>
+      <div className="mt-3 flex flex-wrap items-end gap-4">
+        <label className="flex flex-col gap-1">
+          <span className="text-muted">Trade lock after buying (days)</span>
+          <input
+            className="input w-20"
+            inputMode="numeric"
+            value={holdDays}
+            onChange={(e) => setHoldDays(e.target.value.replace(/\D/g, ""))}
+            onBlur={() => void onSave({ holdDays: Number(holdDays) })}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-muted">Value items as if sold on</span>
+          <select
+            className="input"
+            value={settings.sellMarket}
+            onChange={(e) =>
+              void onSave({ sellMarket: e.target.value as MarketplaceId })
+            }
+          >
+            {Object.values(MARKETPLACES).map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <a className="btn" href="/api/tracker/export">
+          Download backup
+        </a>
+        <label className="btn cursor-pointer">
+          Restore backup
+          <input
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (
+                !file ||
+                !confirm(
+                  "Restoring replaces everything in your tracker with the backup. Continue?",
+                )
               )
-            )
-              return;
-            void file
-              .text()
-              .then((t) => onImport(JSON.parse(t)))
-              .catch(() => onImport(null));
-          }}
-        />
-      </label>
-    </section>
+                return;
+              void file
+                .text()
+                .then((t) => onImport(JSON.parse(t)))
+                .catch(() => onImport(null));
+            }}
+          />
+        </label>
+      </div>
+    </details>
   );
 }

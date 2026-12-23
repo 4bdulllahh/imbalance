@@ -22,7 +22,7 @@ await page.addInitScript((light) => {
 await page.goto(`http://localhost:3000${path}`, { waitUntil: "load" });
 await page.waitForTimeout(3000);
 if (flags.includes("--scan")) {
-  await page.getByRole("button", { name: "Find deals" }).click();
+  await page.getByRole("button", { name: "Pro view" }).click();
   await page.waitForSelector("table tbody tr", { timeout: 60_000 });
 }
 const clickText = flags.find((f) => f.startsWith("--click="))?.slice(8);

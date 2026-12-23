@@ -287,11 +287,11 @@ const PATH_TEXT: Record<PathStep, { title: string; text: string }> = {
   },
   tradeup: {
     title: "Do the trade-up in CS2",
-    text: "Then open My skins, tick the skins you used and record what you got.",
+    text: "Then open My skins, pick the skins you used and record what you got.",
   },
   sell: {
     title: "Sell what you got",
-    text: "Sell it, then press Sold under My skins to see your real profit.",
+    text: "Sell it, then press 'I sold this' under My skins to see your real profit.",
   },
 };
 

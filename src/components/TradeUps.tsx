@@ -16,7 +16,8 @@ import { Term } from "./Term";
 import { useMoney } from "./Money";
 import { usePrices } from "./Prices";
 import { Field, numeric, SkinImage, SortTh, useSort } from "./ui";
-import { savePrefs, usePrefs } from "./usePrefs";
+import { usePrefs } from "./usePrefs";
+import { ViewToggle } from "./ViewToggle";
 
 const TIER_LABEL: Record<Tier, { name: string; color: string }> = {
   "Consumer Grade": { name: "Consumer", color: "white" },
@@ -168,22 +169,7 @@ export function TradeUps() {
             skin. These make money on average, after <Term k="fee">fees</Term>.
           </p>
         </div>
-        <div
-          role="group"
-          aria-label="How to show trade-ups"
-          className="flex rounded-xl border border-line bg-panel p-1 text-sm"
-        >
-          {(["cards", "table"] as const).map((v) => (
-            <button
-              key={v}
-              aria-pressed={prefs.view === v}
-              className={`rounded-lg px-3 py-1 font-medium transition-colors ${prefs.view === v ? "bg-accent/15 text-accent" : "text-muted hover:text-text"}`}
-              onClick={() => savePrefs({ view: v })}
-            >
-              {v === "cards" ? "Simple" : "Pro view"}
-            </button>
-          ))}
-        </div>
+        <ViewToggle />
       </div>
 
       <div className="panel space-y-3 p-3">

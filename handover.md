@@ -151,7 +151,7 @@ show the chance and size of a loss, never fake urgency.
 | M29 | First-visit setup: experience, budget, currency                             | S    | ✅ done |
 | M30 | Practice: fake $100, real prices and odds (new tables through `MIGRATIONS`) | M    | ✅ done |
 | M31 | Reveal animation for practice and real trade-ups                            | M    | ✅ done |
-| M32 | Deals and My skins in the new style                                         | M    | todo    |
+| M32 | Deals and My skins in the new style                                         | M    | ✅ done |
 | M33 | Progress: milestones, profit chart, daily pick, reminders in the app        | M    | todo    |
 | M34 | AI: hidden without a key, one search box with one                           | S    | todo    |
 | M35 | Final pass: accessibility, 390 px, security headers, README, screenshots    | M    | todo    |
