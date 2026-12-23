@@ -217,6 +217,29 @@ h2 {
 .pop:popover-open {
   animation: rise 0.18s var(--ease);
 }
+/* A trade-up result: the art lands with a glow, then the rest follows. */
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+    filter: brightness(2.5);
+  }
+}
+.result-art {
+  animation: land 0.6s var(--ease) backwards;
+}
+.result > :not(.result-art) {
+  animation: rise 0.4s var(--ease) 0.25s backwards;
+}
+.reel {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    black 18%,
+    black 82%,
+    transparent
+  );
+}
 /* Explanations sit under their word; older browsers show them at the bottom of the screen. */
 .term-tip {
   position: fixed;

@@ -5,7 +5,8 @@ import type { Holding, Portfolio, Settings } from "@/lib/tracker";
 import type { NextStep } from "@/lib/timeline";
 import { MARKETPLACES, type MarketplaceId } from "@/lib/fees";
 import { useMoney } from "./Money";
-import { SkinImage } from "./ui";
+import { ResultCard } from "./ResultCard";
+import { Modal, SkinImage } from "./ui";
 import { Term } from "./Term";
 import { FloatBadges } from "./FloatBadges";
 import { nameColor } from "@/lib/rarity";
@@ -53,12 +54,15 @@ export function Tracker() {
     null,
   );
   const [selected, setSelected] = useState<number[]>([]);
+  const [made, setMade] = useState<Row | null>(null);
   const toUsdCents = (v: string) =>
     Math.round((Number(v) / (rates[currency] ?? 1)) * 100);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/tracker");
-    setData((await res.json()) as Data);
+    const fresh = (await res.json()) as Data;
+    setData(fresh);
+    return fresh;
   }, []);
 
   useEffect(() => {
@@ -279,18 +283,23 @@ export function Tracker() {
         <RecordTradeUp
           count={selected.length}
           onRecord={async (output) => {
-            if (
-              await run(
-                {
-                  action: "tradeup",
-                  inputIds: selected,
-                  output,
-                  at: Date.now(),
-                },
-                "Trade-up recorded.",
-              )
-            )
+            setMessage(null);
+            try {
+              const { id } = await post({
+                action: "tradeup",
+                inputIds: selected,
+                output,
+                at: Date.now(),
+              });
               setSelected([]);
+              const fresh = await load();
+              setMade(fresh.holdings.find((h) => h.id === id) ?? null);
+            } catch (err) {
+              setMessage({
+                ok: false,
+                text: err instanceof Error ? err.message : "That didn't work.",
+              });
+            }
           }}
         />
       </section>
@@ -331,6 +340,23 @@ export function Tracker() {
             </table>
           </div>
         </section>
+      )}
+
+      {made && (
+        <Modal
+          size="md"
+          title="Your trade-up"
+          subtitle="Saved under My skins."
+          onClose={() => setMade(null)}
+        >
+          <ResultCard
+            item={made.marketHashName}
+            image={made.image}
+            rarity={made.rarity}
+            netCents={made.valueCents}
+            costCents={made.costCents}
+          />
+        </Modal>
       )}
 
       <SettingsAndBackup

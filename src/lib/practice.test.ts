@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { openDb } from "./db";
+import { pickOutcome } from "./odds";
 import {
-  pickOutcome,
   PRACTICE_START_CENTS,
   practiceState,
   resetPractice,

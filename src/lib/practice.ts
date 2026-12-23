@@ -1,13 +1,8 @@
 import { z } from "zod";
 import type { DatabaseSync } from "node:sqlite";
 import { MARKETPLACE_IDS, MARKETPLACES } from "./fees";
-import {
-  ContractError,
-  evaluateContract,
-  nextTier,
-  TIERS,
-  type Outcome,
-} from "./tradeup";
+import { ContractError, evaluateContract, nextTier, TIERS } from "./tradeup";
+import { pickOutcome } from "./odds";
 import { loadTierData } from "./tradeup-data";
 
 /** Fake money everyone starts with, in USD cents. */
@@ -53,20 +48,6 @@ export type PracticeState = {
   /** Sum of the average profits: what normal luck would have given. */
   expectedCents: number;
 };
-
-/** The outcome for a random number from 0 to 1, by its real chance. */
-export function pickOutcome<T extends Pick<Outcome, "probability">>(
-  outcomes: readonly T[],
-  random: number,
-): T {
-  let left = random;
-  for (const o of outcomes) {
-    left -= o.probability;
-    if (left < 0) return o;
-  }
-  // Rounding can leave a tiny rest above the last one.
-  return outcomes[outcomes.length - 1];
-}
 
 export function practiceState(db: DatabaseSync): PracticeState {
   const runs = (

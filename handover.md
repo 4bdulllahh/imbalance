@@ -150,7 +150,7 @@ show the chance and size of a loss, never fake urgency.
 | M28 | Home: best pick, next steps, 4 home choices                                 | M    | ✅ done |
 | M29 | First-visit setup: experience, budget, currency                             | S    | ✅ done |
 | M30 | Practice: fake $100, real prices and odds (new tables through `MIGRATIONS`) | M    | ✅ done |
-| M31 | Reveal animation for practice and real trade-ups                            | M    | todo    |
+| M31 | Reveal animation for practice and real trade-ups                            | M    | ✅ done |
 | M32 | Deals and My skins in the new style                                         | M    | todo    |
 | M33 | Progress: milestones, profit chart, daily pick, reminders in the app        | M    | todo    |
 | M34 | AI: hidden without a key, one search box with one                           | S    | todo    |

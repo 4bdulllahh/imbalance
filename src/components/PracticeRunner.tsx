@@ -5,6 +5,7 @@ import type { PracticeRun } from "@/lib/practice";
 import type { ScanContract } from "@/lib/scan";
 import { ChanceBar, worstText } from "./ContractCard";
 import { useMoney } from "./Money";
+import { Reel } from "./Reel";
 import { ResultCard } from "./ResultCard";
 import { Modal } from "./ui";
 
@@ -21,6 +22,8 @@ export function PracticeRunner({
     busy?: boolean;
     error?: string;
     run?: PracticeRun;
+    /** The strip is still rolling. */
+    rolling?: boolean;
     balanceCents?: number;
   }>({});
 
@@ -50,7 +53,11 @@ export function PracticeRunner({
         error?: string;
       };
       if (!res.ok) throw new Error(json.error ?? "That didn't work.");
-      setState({ run: json.run, balanceCents: json.balanceCents });
+      setState({
+        run: json.run,
+        rolling: true,
+        balanceCents: json.balanceCents,
+      });
     } catch (err) {
       setState((s) => ({
         balanceCents: s.balanceCents,
@@ -62,7 +69,13 @@ export function PracticeRunner({
     }
   }
 
-  const { run: result } = state;
+  const { run: result, rolling } = state;
+  const reel = c.result.outcomes.map((o) => ({
+    name: o.skin.name + (o.skin.phase ? ` (${o.skin.phase})` : ""),
+    image: o.skin.image ?? null,
+    probability: o.probability,
+    profit: o.netCents > c.result.costCents,
+  }));
   return (
     <Modal
       size="md"
@@ -70,7 +83,20 @@ export function PracticeRunner({
       title="Practice trade-up"
       subtitle="Fake money, real prices and real odds."
     >
-      {result ? (
+      {result && rolling ? (
+        <Reel
+          key={result.id}
+          items={reel}
+          won={
+            reel.find((o) => o.name === result.item) ?? {
+              image: result.image,
+              probability: 0,
+              profit: result.netCents > result.costCents,
+            }
+          }
+          onDone={() => setState((s) => ({ ...s, rolling: false }))}
+        />
+      ) : result ? (
         <ResultCard key={result.id} {...result} />
       ) : (
         <div className="space-y-4">
@@ -89,23 +115,25 @@ export function PracticeRunner({
           {state.error}
         </p>
       )}
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-        <button
-          className="btn-primary px-6 py-3 text-base"
-          disabled={state.busy}
-          onClick={() => void run()}
-        >
-          {state.busy ? "Trading up..." : result ? "Do it again" : "Trade up"}
-        </button>
-        {state.balanceCents != null && (
-          <span className="text-sm text-muted">
-            Practice money left:{" "}
-            <strong className="num text-text">
-              {money(state.balanceCents)}
-            </strong>
-          </span>
-        )}
-      </div>
+      {!rolling && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button
+            className="btn-primary px-6 py-3 text-base"
+            disabled={state.busy}
+            onClick={() => void run()}
+          >
+            {state.busy ? "Trading up..." : result ? "Do it again" : "Trade up"}
+          </button>
+          {state.balanceCents != null && (
+            <span className="text-sm text-muted">
+              Practice money left:{" "}
+              <strong className="num text-text">
+                {money(state.balanceCents)}
+              </strong>
+            </span>
+          )}
+        </div>
+      )}
     </Modal>
   );
 }
