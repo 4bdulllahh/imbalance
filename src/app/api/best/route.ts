@@ -9,7 +9,8 @@ import { getSettings } from "@/lib/tracker";
 export async function GET(req: Request) {
   await connection();
   const db = getDb();
-  const budget = Number(new URL(req.url).searchParams.get("budget"));
+  const p = new URL(req.url).searchParams;
+  const budget = Number(p.get("budget"));
   const all: ScanContract[] = [];
   for (const tier of TIERS) {
     all.push(
@@ -19,6 +20,7 @@ export async function GET(req: Request) {
           market: getSettings(db).sellMarket,
           budgetCents: budget > 0 ? Math.round(budget * 100) : undefined,
           hideRisky: true,
+          useOwned: p.get("owned") !== "0",
         }),
         7,
       ),

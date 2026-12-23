@@ -12,6 +12,7 @@ import { useMoney } from "./Money";
 import { Term } from "./Term";
 import { AskAi } from "./AskAi";
 import { FloatBadges } from "./FloatBadges";
+import { PracticeRunner } from "./PracticeRunner";
 import { ChanceBar, worstText } from "./ContractCard";
 import { Field, Modal, numeric, SkinImage, SkinName, Stat } from "./ui";
 
@@ -36,6 +37,7 @@ export function ContractDetail({
   const { money } = useMoney();
   const { tier, market } = c;
   const [order, setOrder] = useState<OutcomeSort>("profit");
+  const [practice, setPractice] = useState(false);
   const risks = riskNotes(c.result.outcomes, c.result.evCents);
   const cost = c.result.costCents;
   const profit = c.result.profitCents;
@@ -55,6 +57,8 @@ export function ContractDetail({
         : b.netCents - a.netCents,
   );
 
+  if (practice)
+    return <PracticeRunner contract={c} onClose={() => setPractice(false)} />;
   return (
     <Modal
       size="xl"
@@ -92,6 +96,11 @@ export function ContractDetail({
           <p className={c.worstCents < cost ? "text-sm text-bad" : "text-sm"}>
             {worstText(c, money)}.
           </p>
+          {toBuy.length === c.inputs.length && (
+            <button className="btn" onClick={() => setPractice(true)}>
+              Try it with fake money first
+            </button>
+          )}
         </div>
       </section>
 

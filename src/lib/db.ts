@@ -141,6 +141,21 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (market_hash_name, source)
   );
   `,
+  // v4: practice trade-ups with fake money. The balance is the start amount plus these.
+  `
+  CREATE TABLE practice_runs (
+    id INTEGER PRIMARY KEY,
+    at INTEGER NOT NULL,
+    cost_cents INTEGER NOT NULL,
+    item TEXT NOT NULL,
+    wear TEXT,
+    image TEXT,
+    rarity TEXT NOT NULL,
+    net_cents INTEGER NOT NULL,
+    average_cents INTEGER NOT NULL,
+    chance REAL NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

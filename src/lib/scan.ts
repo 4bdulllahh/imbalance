@@ -12,6 +12,7 @@ export type ScanOutcome = Outcome & { volume30d: number };
 export type ScanContract = Omit<FoundContract, "result"> & {
   tier: Tier;
   market: MarketplaceId;
+  stattrak: boolean;
   timeline: ContractTimeline;
   risky: boolean;
   /** Expected back before any fee, and after each marketplace's fee. */
@@ -91,6 +92,7 @@ export function scanTier(db: DatabaseSync, o: ScanOptions): ScanContract[] {
       ...c,
       tier: o.tier,
       market: o.market,
+      stattrak: o.stattrak ?? false,
       risky: isRisky(c),
       timeline: contractTimeline(holdDays, outcomes),
       grossEvCents: evAfter((x) => x),

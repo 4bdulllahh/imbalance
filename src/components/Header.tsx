@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/tradeups", label: "Trade-ups", icon: "tradeups" },
   { href: "/deals", label: "Deals", icon: "deals" },
   { href: "/tracker", label: "My skins", icon: "skins" },
+  { href: "/practice", label: "Practice", icon: "practice" },
 ] as const;
 
 function toggleTheme() {

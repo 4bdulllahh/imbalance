@@ -18,6 +18,7 @@ import { Setup } from "./Setup";
 import { Term } from "./Term";
 import { NextSteps } from "./Tracker";
 import { Field, numeric } from "./ui";
+import { useBest } from "./useBest";
 import { savePrefs, usePrefs } from "./usePrefs";
 
 export const HOME_LABELS: Record<HomeChoice, string> = {
@@ -33,45 +34,6 @@ type TrackerData = {
   steps: NextStep[];
   comeBackAt: number | null;
 };
-
-/** The best contracts for a budget. Waits for fresh prices, reloads when they change. */
-function useBest(budgetCents: number | null, enabled = true) {
-  const { status, busy } = usePrices();
-  const ready = enabled && status?.pricesSyncedAt != null && busy === null;
-  const key = `${budgetCents}|${status?.pricesSyncedAt}`;
-  const [state, setState] = useState<{
-    key: string;
-    contracts: ScanContract[];
-    error?: string;
-  }>({ key: "", contracts: [] });
-  useEffect(() => {
-    if (!ready) return;
-    const ctrl = new AbortController();
-    const t = setTimeout(() => {
-      fetch(`/api/best?budget=${(budgetCents ?? 0) / 100}`, {
-        signal: ctrl.signal,
-      })
-        .then(async (r) => {
-          if (!r.ok) throw new Error();
-          const json = (await r.json()) as { contracts: ScanContract[] };
-          setState({ key, contracts: json.contracts });
-        })
-        .catch(() => {
-          if (!ctrl.signal.aborted)
-            setState({
-              key,
-              contracts: [],
-              error: "Could not search. Is Imbalance still running?",
-            });
-        });
-    }, 300);
-    return () => {
-      clearTimeout(t);
-      ctrl.abort();
-    };
-  }, [key, ready, budgetCents]);
-  return { ...state, loading: !ready || state.key !== key };
-}
 
 export function Home() {
   const prefs = usePrefs();
