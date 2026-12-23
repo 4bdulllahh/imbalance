@@ -28,7 +28,8 @@ on your PC.
 | **Practice**  | $100 of fake money to try trade-ups at today's real prices and odds                                                                                                       |
 
 On Case Hardened, Heat Treated and Fade skins, the pattern can matter more than the wear. Search
-the skin, type your pattern number and see what similar ones really sold for.
+the skin, type your pattern number and see what similar ones really sold for. Add the number to a skin in
+My skins and it counts at that value, and trade-ups leave it out if it is rare.
 
 Search any skin from the top of every page for its prices per wear, float range, charts and
 listings. Tap an underlined word like "float" to see what it means. Prices show in your

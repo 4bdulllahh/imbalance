@@ -8,6 +8,7 @@
 
 ## Ideas (not decided)
 
+- Marble Fade prices, if a free and reliable pattern list turns up.
 - One-click start file (`start.bat`) for friends who don't use a terminal.
 
 ## Done
@@ -19,3 +20,4 @@
 | Overhaul: new look, Home, Practice, progress                        | 0.1.0   |
 | Security headers and a Content Security Policy                      | 0.1.0   |
 | Pattern prices from real sales (Case Hardened, Heat Treated, Fades) | 0.1.0   |
+| Pattern numbers in My skins, Souvenir skins in trade-ups            | 0.1.0   |

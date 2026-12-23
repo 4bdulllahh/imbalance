@@ -29,40 +29,42 @@ npm run dev        # http://localhost:3000 (bound to localhost only), live reloa
 
 ## How the code is organised
 
-| Folder / file                                   | What's in it                                                                                                                                                                 |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/db.ts`                                 | `node:sqlite` connection, `MIGRATIONS` list, `PRAGMA user_version`, meta helpers                                                                                             |
-| `src/lib/catalog.ts`                            | ByMykel skins, collections, crates (zod) into `skins`, `skin_collections`, `rare_pool`                                                                                       |
-| `src/lib/prices/skinport.ts`                    | Skinport items + sales history, snapshots every 6 h (weapon skins only)                                                                                                      |
-| `src/lib/prices/csfloat.ts`                     | CSFloat listings with floats, cached 10 min in `listings`                                                                                                                    |
-| `src/lib/keys.ts`                               | Key guide data (`KEY_DEFS`), read/write `.env.local`                                                                                                                         |
-| `src/lib/queries.ts`                            | Status, catalog search, skin detail with prices per wear                                                                                                                     |
-| `src/lib/wear.ts`                               | Wear tiers, `wearForFloat`, `marketHashName`, `toCents`                                                                                                                      |
-| `src/lib/http.ts`                               | `fetchJson` with timeout, zod check and plain-English errors                                                                                                                 |
-| `src/lib/same-origin.ts`                        | Blocks POSTs from other websites                                                                                                                                             |
-| `src/lib/currency.ts`                           | Daily FX rates (open.er-api.com) cached in `meta`. `formatIn` lives in `format.ts`                                                                                           |
-| `src/lib/fees.ts`                               | Marketplaces and net-after-fee (Steam per-fee rounding, Skinport 8%, CSFloat 2%)                                                                                             |
-| `src/lib/tradeup.ts`                            | Pure maths: pool odds, normalized floats, wear, EV, ROI, odds to profit                                                                                                      |
-| `src/lib/tradeup-data.ts`                       | Loads input options, outcome pools, `sellPrice` (7/30/90-day median) and 30d volume                                                                                          |
-| `src/lib/finder.ts`                             | Target + filler mixes (1..N-1), listing quantity check, budget                                                                                                               |
-| `src/lib/risk.ts`                               | Risky = missing prices, or >25% of EV from skins sold under 3 times in 30 days                                                                                               |
-| `src/lib/deals.ts`                              | Items under their 30-day median that flip for profit, with trend signal                                                                                                      |
-| `src/lib/trend.ts`                              | `classifyTrend` (dip, rebounding, falling, rising), snapshot series and pruning                                                                                              |
-| `src/lib/prices/steam.ts`                       | Steam priceoverview per item on demand, cached 10 min as source `steam`                                                                                                      |
-| `src/lib/special-float.ts`                      | `floatFlags`: 0.00x, best of a wear, lowest/highest possible                                                                                                                 |
-| `src/lib/tracker.ts`                            | Holdings (buy, sell, trade-up), settings (hold days, sell market), portfolio, backup/restore                                                                                 |
-| `src/lib/timeline.ts`                           | `daysToSell`, `contractTimeline`, `nextSteps` (sell, hold, wait, come back on)                                                                                               |
-| `src/lib/filters.ts`                            | Plain-English search: filters schema, AI prompt, URL build and read back                                                                                                     |
-| `src/lib/ai.ts`                                 | User-key AI: picks provider and model from the live model list, `SYSTEM_PROMPT`, `askAi`                                                                                     |
-| `src/app/api/*`                                 | status, sync/*, skins, keys, listings, currency, tradeups, deals, steam-price, history, tracker, names, ai                                                                   |
-| `src/lib/scan.ts`                               | One rarity's contracts with risk, timeline and per-market totals, cached in memory. Used by `/api/tradeups` and `/api/best`                                                  |
-| `src/lib/picks.ts`                              | `bestPicks`: what Home shows first (wins half the time or more, then profit)                                                                                                 |
-| `src/lib/freshness.ts`                          | When prices are old and what to update on open                                                                                                                               |
-| `src/lib/prefs.ts`                              | Choices kept in the browser: Simple or Pro view, Home choice, budget, setup done                                                                                             |
-| `src/lib/practice.ts`, `odds.ts`, `progress.ts` | Fake-money trade-ups, the roll by real chance, milestones and what is ready to do                                                                                            |
-| `src/lib/path.ts`, `glossary.ts`                | Steps of a first trade-up, and the tap-to-explain texts                                                                                                                      |
-| `src/components/`                               | Home, Setup, Header, Prices (price age and auto update), TradeUps, ContractCard, ContractDetail, Deals, Tracker (My skins), Catalog, SkinSearch, Term, CountUp, ui, usePrefs |
-| `tools/screenshot.mjs`                          | playwright-core + installed Edge screenshots, see Checking your work                                                                                                         |
+| Folder / file                                                           | What's in it                                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/db.ts`                                                         | `node:sqlite` connection, `MIGRATIONS` list, `PRAGMA user_version`, meta helpers                                                                                             |
+| `src/lib/catalog.ts`                                                    | ByMykel skins, collections, crates (zod) into `skins`, `skin_collections`, `rare_pool`                                                                                       |
+| `src/lib/prices/skinport.ts`                                            | Skinport items + sales history, snapshots every 6 h (weapon skins only)                                                                                                      |
+| `src/lib/prices/csfloat.ts`                                             | CSFloat listings with floats, cached 10 min in `listings`                                                                                                                    |
+| `src/lib/keys.ts`                                                       | Key guide data (`KEY_DEFS`), read/write `.env.local`                                                                                                                         |
+| `src/lib/queries.ts`                                                    | Status, catalog search, skin detail with prices per wear                                                                                                                     |
+| `src/lib/wear.ts`                                                       | Wear tiers, `wearForFloat`, `marketHashName`, `toCents`                                                                                                                      |
+| `src/lib/http.ts`                                                       | `fetchJson` with timeout, zod check and plain-English errors                                                                                                                 |
+| `src/lib/same-origin.ts`                                                | Blocks POSTs from other websites                                                                                                                                             |
+| `src/lib/currency.ts`                                                   | Daily FX rates (open.er-api.com) cached in `meta`. `formatIn` lives in `format.ts`                                                                                           |
+| `src/lib/fees.ts`                                                       | Marketplaces and net-after-fee (Steam per-fee rounding, Skinport 8%, CSFloat 2%)                                                                                             |
+| `src/lib/tradeup.ts`                                                    | Pure maths: pool odds, normalized floats, wear, EV, ROI, odds to profit                                                                                                      |
+| `src/lib/tradeup-data.ts`                                               | Loads input options, outcome pools, `sellPrice` (7/30/90-day median) and 30d volume                                                                                          |
+| `src/lib/finder.ts`                                                     | Target + filler mixes (1..N-1), listing quantity check, budget                                                                                                               |
+| `src/lib/patterns.ts`, `pattern-data.ts`, `pattern-worth.ts`, `fade.ts` | Which skins have patterns that matter, how good a number is, what it sells for, what a held one is worth                                                                     |
+| `src/lib/prices/csfloat-sales.ts`                                       | CSFloat sales with pattern numbers, saved in `pattern_sales`                                                                                                                 |
+| `src/lib/risk.ts`                                                       | Risky = missing prices, or >25% of EV from skins sold under 3 times in 30 days                                                                                               |
+| `src/lib/deals.ts`                                                      | Items under their 30-day median that flip for profit, with trend signal                                                                                                      |
+| `src/lib/trend.ts`                                                      | `classifyTrend` (dip, rebounding, falling, rising), snapshot series and pruning                                                                                              |
+| `src/lib/prices/steam.ts`                                               | Steam priceoverview per item on demand, cached 10 min as source `steam`                                                                                                      |
+| `src/lib/special-float.ts`                                              | `floatFlags`: 0.00x, best of a wear, lowest/highest possible                                                                                                                 |
+| `src/lib/tracker.ts`                                                    | Holdings (buy, sell, trade-up), settings (hold days, sell market), portfolio, backup/restore                                                                                 |
+| `src/lib/timeline.ts`                                                   | `daysToSell`, `contractTimeline`, `nextSteps` (sell, hold, wait, come back on)                                                                                               |
+| `src/lib/filters.ts`                                                    | Plain-English search: filters schema, AI prompt, URL build and read back                                                                                                     |
+| `src/lib/ai.ts`                                                         | User-key AI: picks provider and model from the live model list, `SYSTEM_PROMPT`, `askAi`                                                                                     |
+| `src/app/api/*`                                                         | status, sync/*, skins, keys, listings, currency, tradeups, deals, steam-price, history, tracker, names, ai                                                                   |
+| `src/lib/scan.ts`                                                       | One rarity's contracts with risk, timeline and per-market totals, cached in memory. Used by `/api/tradeups` and `/api/best`                                                  |
+| `src/lib/picks.ts`                                                      | `bestPicks`: what Home shows first (wins half the time or more, then profit)                                                                                                 |
+| `src/lib/freshness.ts`                                                  | When prices are old and what to update on open                                                                                                                               |
+| `src/lib/prefs.ts`                                                      | Choices kept in the browser: Simple or Pro view, Home choice, budget, setup done                                                                                             |
+| `src/lib/practice.ts`, `odds.ts`, `progress.ts`                         | Fake-money trade-ups, the roll by real chance, milestones and what is ready to do                                                                                            |
+| `src/lib/path.ts`, `glossary.ts`                                        | Steps of a first trade-up, and the tap-to-explain texts                                                                                                                      |
+| `src/components/`                                                       | Home, Setup, Header, Prices (price age and auto update), TradeUps, ContractCard, ContractDetail, Deals, Tracker (My skins), Catalog, SkinSearch, Term, CountUp, ui, usePrefs |
+| `tools/screenshot.mjs`                                                  | playwright-core + installed Edge screenshots, see Checking your work                                                                                                         |
 
 Pages are client components that call the API routes. Logic stays in `src/lib/` with tests
 next to it.
@@ -91,6 +93,10 @@ next to it.
   collection's `rare_pool` (43 collections have one).
 
 ## Checking your work
+
+**First check if the owner has the app running** (port 3000). A build in this folder overwrites
+the files it is serving, so then build and test in a copy of the repo on another port
+(`next start -p 3100`), with `IMBALANCE_DB` set to a copy of the database.
 
 `npm run check`, then `npm run dev` and screenshot with the installed Edge or Chrome:
 
@@ -163,6 +169,13 @@ show the chance and size of a loss, never fake urgency.
 
 ## Current state
 
+- **Stopped here (2026-12-24).** M1 to M38 are done and the owner is finished for now. Nothing is
+  half done. Start by asking what they want next.
+  - **Never tested for real:** the AI with a real key, CSFloat listings with a real key, a real
+    phone, Firefox and Safari. Everything was checked in Chrome.
+  - **Known limits:** Marble Fade has no price estimate. A rare pattern is only protected from
+    trade-ups once its number is typed in.
+
 - **M36 and M37 (2026-12-24):** Souvenir inputs, and pattern prices.
   - `prices/csfloat-sales.ts` reads CSFloat's public sales (40 newest per market name, no key,
     no filters) at most once an hour per item, and keeps them 180 days in `pattern_sales`.
@@ -196,8 +209,8 @@ show the chance and size of a loss, never fake urgency.
     every mix, and only the winners get `evaluateContract`. A test keeps both equal to the cent.
   - **Limited Edition Item skins are left out of trade-ups** (`NOT_LIMITED` in
     `tradeup-data.ts`): Desert Eagle Heat Treated, M4A1-S and XM1014 Solitude, AK-47
-    Aphrodite. They showed up as "100% profit". The owner checked in CS2: a contract
-    doesn't take them. Keep them out.
+    Aphrodite. They showed up as "100% profit". The owner checked the
+    Heat Treated in CS2: a contract doesn't take it. The other three are assumed to be the same.
   - **Styles:** component classes are in `@layer components`, so Tailwind classes override
     them. Page motion is `src/app/template.tsx` plus the end of `globals.css`.
   - **Check CSS changes with `npm start`.** The dev server kept serving old CSS on this PC until

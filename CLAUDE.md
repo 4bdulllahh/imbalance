@@ -49,6 +49,9 @@ from training data, so read `node_modules/next/dist/docs/` before using a Next A
   browser bundle and the page fails with a Turbopack error.
 - **`node:sqlite` binds JS numbers as REAL.** Integer maths in SQL (like `taken_at / day`)
   needs `CAST(... AS INTEGER)`.
+- **Never invent a pattern price.** Under three similar real sales means no price is shown.
+- **Rare patterns and Limited Edition skins never go in as trade-up inputs.** Souvenir skins do,
+  as normal ones, except in knife trade-ups.
 - **Trade-up odds use the pool model,** not the per-collection split in the original brief.
   See `outcomeProbabilities` in `src/lib/tradeup.ts`.
 - No em dashes, en dashes or the ellipsis character anywhere, including UI text.
