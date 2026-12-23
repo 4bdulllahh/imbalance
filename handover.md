@@ -136,7 +136,7 @@ show the chance and size of a loss, never fake urgency.
 | --- | --------------------------------------------------------------------------- | ---- | ------- |
 | M20 | Groundwork: plan here, preferences link, screenshot tool finds Chrome       | S    | ✅ done |
 | M21 | Fresh prices: update on open, price age everywhere, warning on failure      | M    | ✅ done |
-| M22 | New look: colours, rarity glow, bold numbers, image placeholders            | M    | todo    |
+| M22 | New look: colours, rarity glow, bold numbers, image placeholders            | M    | ✅ done |
 | M23 | New menu: 5 links, skin search, gear menu, bottom bar on phones             | M    | todo    |
 | M24 | Smooth motion, respecting "reduce motion"                                   | S    | todo    |
 | M25 | Trade-up cards, table behind Pro view                                       | M    | todo    |

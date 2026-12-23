@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { nameColor } from "@/lib/rarity";
 
@@ -32,7 +33,7 @@ export function Modal({
     <dialog
       ref={ref}
       aria-labelledby={id}
-      className="m-auto overflow-hidden rounded-xl border border-line bg-panel p-0 text-text shadow-2xl backdrop:bg-black/70"
+      className="m-auto overflow-hidden rounded-2xl border border-line bg-panel p-0 text-text shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
       style={{ width: `min(${width}, calc(100% - 1.5rem))` }}
       onCancel={(e) => {
         e.preventDefault();
@@ -58,6 +59,40 @@ export function Modal({
         {children}
       </div>
     </dialog>
+  );
+}
+
+/**
+ * Skin art in a fixed box, so nothing jumps while it loads. Give it a height class; `glow`
+ * lights the background in the rarity colour.
+ */
+export function SkinImage({
+  src,
+  className = "",
+  glow,
+}: {
+  src: string;
+  className?: string;
+  glow?: string;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  // Steam resizes for us, which beats sending every picture through the local optimizer.
+  const sized = src.includes("/economy/image/") ? `${src}/256fx192f` : src;
+  return (
+    <span
+      className={`skin-img ${loaded ? "" : "skin-img-loading"} ${className}`}
+      style={glow ? ({ "--glow": glow } as React.CSSProperties) : undefined}
+    >
+      <Image
+        src={sized}
+        alt=""
+        width={256}
+        height={192}
+        unoptimized
+        onLoad={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
+      />
+    </span>
   );
 }
 
@@ -188,7 +223,7 @@ export function Stat({
       >
         {label}
       </div>
-      <div className="mt-1 text-base font-semibold">{children}</div>
+      <div className="num mt-1 text-base">{children}</div>
     </div>
   );
 }

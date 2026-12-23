@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import type { Holding, Portfolio, Settings } from "@/lib/tracker";
 import type { NextStep } from "@/lib/timeline";
 import { MARKETPLACES, type MarketplaceId } from "@/lib/fees";
 import { useMoney } from "./Money";
+import { SkinImage } from "./ui";
 import { FloatBadges } from "./FloatBadges";
 import { nameColor } from "@/lib/rarity";
 
@@ -190,15 +190,7 @@ export function Tracker() {
                     </td>
                     <td className="p-2">
                       <div className="flex items-center gap-2">
-                        {h.image && (
-                          <Image
-                            src={h.image}
-                            alt=""
-                            width={64}
-                            height={48}
-                            className="h-8 w-auto"
-                          />
-                        )}
+                        {h.image && <SkinImage src={h.image} className="h-8" />}
                         <span>
                           <span
                             style={{

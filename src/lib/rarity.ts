@@ -10,10 +10,14 @@ export const RARITY_COLORS: Record<string, string> = {
   Contraband: "#e4ae39",
 };
 
+/** A rarity colour mixed toward the theme's text colour, so names stay readable on any background. */
+export const readable = (color: string) =>
+  `color-mix(in oklab, ${color} 72%, var(--text))`;
+
 /** Colour for a market item name, using the skin's rarity; knives and gloves ("★") are gold. */
 export const nameColor = (name: string, rarity?: string | null) =>
   name.startsWith("★")
-    ? RARITY_COLORS.Rare
-    : rarity
-      ? RARITY_COLORS[rarity]
+    ? readable(RARITY_COLORS.Rare)
+    : rarity && RARITY_COLORS[rarity]
+      ? readable(RARITY_COLORS[rarity])
       : undefined;

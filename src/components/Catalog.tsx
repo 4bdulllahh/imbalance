@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { SkinSort, SkinSummary, WearPrice } from "@/lib/queries";
 import type { Listing } from "@/lib/prices/csfloat";
@@ -9,7 +8,7 @@ import { nameColor } from "@/lib/rarity";
 import { useMoney } from "./Money";
 import { PriceHistory } from "./PriceHistory";
 import { FloatBadges } from "./FloatBadges";
-import { Field, Modal, numeric, SkinName } from "./ui";
+import { SkinImage, Field, Modal, numeric, SkinName } from "./ui";
 
 type SearchResult = {
   total: number;
@@ -80,8 +79,8 @@ export function Catalog() {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (!ctrl.signal.aborted)
-            setError("Could not load skins. Is the app still running?");
+          if (ctrl.signal.aborted) return;
+          setError("Could not load skins. Is the app still running?");
           console.error(err);
         });
     }, 250);
@@ -237,12 +236,10 @@ export function Catalog() {
               onClick={() => setSelected(s.id)}
             >
               {s.image && (
-                <Image
+                <SkinImage
                   src={s.image}
-                  alt=""
-                  width={256}
-                  height={192}
-                  className="mx-auto h-24 w-auto object-contain"
+                  glow={nameColor(s.name, s.rarity)}
+                  className="mx-auto h-24"
                 />
               )}
               <SkinName
@@ -332,12 +329,10 @@ function SkinDetail({ id, onClose }: { id: string; onClose: () => void }) {
           <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
             <div>
               {s.image && (
-                <Image
+                <SkinImage
                   src={s.image}
-                  alt={s.name}
-                  width={512}
-                  height={384}
-                  className="w-full object-contain"
+                  glow={nameColor(s.name, s.rarity)}
+                  className="mx-auto h-40"
                 />
               )}
               <dl className="mt-3 grid grid-cols-2 gap-1 text-sm">

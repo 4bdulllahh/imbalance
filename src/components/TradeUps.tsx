@@ -1,13 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState } from "react";
 import type { FoundContract } from "@/lib/finder";
 import type { Outcome } from "@/lib/tradeup";
 import { isTier, nextTier, TIERS, type Tier } from "@/lib/tradeup";
 import { isMarketplaceId, MARKETPLACES, type MarketplaceId } from "@/lib/fees";
 import { riskNotes, THIN_MARKET } from "@/lib/risk";
-import { RARITY_COLORS } from "@/lib/rarity";
+import { RARITY_COLORS, readable } from "@/lib/rarity";
 import { useMoney } from "./Money";
 import { useSearchParams } from "next/navigation";
 import { urlFlag, urlNumber } from "@/lib/filters";
@@ -15,7 +14,7 @@ import { AskAi } from "./AskAi";
 import type { ContractTimeline } from "@/lib/timeline";
 import { FloatBadges } from "./FloatBadges";
 import { WEARS } from "@/lib/wear";
-import { Field, Modal, numeric, SortTh, Stat, useSort } from "./ui";
+import { SkinImage, Field, Modal, numeric, SortTh, Stat, useSort } from "./ui";
 
 const TIER_SHORT: Record<Tier, string> = {
   "Consumer Grade": "Consumer (grey)",
@@ -349,12 +348,9 @@ export function TradeUps() {
                               className="flex items-center gap-2"
                             >
                               {i.option.image && (
-                                <Image
+                                <SkinImage
                                   src={i.option.image}
-                                  alt=""
-                                  width={48}
-                                  height={36}
-                                  className="h-6 w-auto"
+                                  className="h-6"
                                 />
                               )}
                               <span className="whitespace-nowrap">
@@ -364,7 +360,9 @@ export function TradeUps() {
                                 {i.option.owned && (
                                   <strong className="text-good">yours </strong>
                                 )}
-                                <span style={{ color: colorOf(scanTier) }}>
+                                <span
+                                  style={{ color: readable(colorOf(scanTier)) }}
+                                >
                                   {i.option.skinName}
                                 </span>{" "}
                                 <span
@@ -487,7 +485,7 @@ function ContractDetail({
       subtitle={
         <>
           {n} {tier} skins in, one{" "}
-          <span style={{ color: colorOf(outTier) }}>
+          <span style={{ color: readable(colorOf(outTier)) }}>
             {outTier === "Rare" ? "knife or glove" : outTier}
           </span>{" "}
           out. Selling on {MARKETPLACES[market].label}.
@@ -608,17 +606,15 @@ function ContractDetail({
             </span>
             <span
               className="truncate font-medium"
-              style={{ color: colorOf(tier) }}
+              style={{ color: readable(colorOf(tier)) }}
             >
               {i.option.skinName.split(" | ")[1] ?? i.option.skinName}
             </span>
             {i.option.image && (
-              <Image
+              <SkinImage
                 src={i.option.image}
-                alt=""
-                width={128}
-                height={96}
-                className="mx-auto my-1 h-16 w-auto object-contain"
+                glow={colorOf(tier)}
+                className="mx-auto my-1 h-16"
               />
             )}
             <span className="text-center text-xs text-muted">
@@ -674,18 +670,19 @@ function OutcomeCard({
     >
       <div className="px-2 pt-2 text-center">
         <div className="truncate text-xs text-muted">{weapon}</div>
-        <div className="truncate font-medium" style={{ color }}>
+        <div
+          className="truncate font-medium"
+          style={{ color: readable(color) }}
+        >
           {skin}
           {o.skin.phase ? ` ${o.skin.phase}` : ""}
         </div>
       </div>
       {o.skin.image && (
-        <Image
+        <SkinImage
           src={o.skin.image}
-          alt=""
-          width={128}
-          height={96}
-          className="mx-auto my-1 h-16 w-auto object-contain"
+          glow={color}
+          className="mx-auto my-1 h-16"
         />
       )}
       <div className="px-2 text-center text-xs text-muted">

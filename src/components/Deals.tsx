@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState } from "react";
 import type { Deal } from "@/lib/deals";
 import type { SteamPrice } from "@/lib/prices/steam";
@@ -15,7 +14,15 @@ import { AskAi } from "./AskAi";
 import { useSearchParams } from "next/navigation";
 import { urlFlag, urlNumber } from "@/lib/filters";
 import { PriceHistory, TrendBadge } from "./PriceHistory";
-import { Field, Modal, numeric, SkinName, SortTh, useSort } from "./ui";
+import {
+  SkinImage,
+  Field,
+  Modal,
+  numeric,
+  SkinName,
+  SortTh,
+  useSort,
+} from "./ui";
 
 const DEAL_COLUMNS = {
   name: (d: Deal) => d.marketHashName,
@@ -294,15 +301,7 @@ export function Deals() {
                         onClick={() => setChart(d)}
                         title="Show price chart"
                       >
-                        {d.image && (
-                          <Image
-                            src={d.image}
-                            alt=""
-                            width={64}
-                            height={48}
-                            className="h-8 w-auto"
-                          />
-                        )}
+                        {d.image && <SkinImage src={d.image} className="h-8" />}
                         <span>
                           <SkinName name={d.marketHashName} rarity={d.rarity} />
                           {d.version ? ` (${d.version})` : ""}
