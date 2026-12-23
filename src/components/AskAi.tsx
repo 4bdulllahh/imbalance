@@ -1,12 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { usePrices } from "./Prices";
 
 type Answer = { text: string; provider: string; model: string };
 
 /**
  * Asks the user's own AI key to comment on numbers the app already computed. The AI never
- * does the maths (see SYSTEM_PROMPT in src/lib/ai.ts).
+ * does the maths (see SYSTEM_PROMPT in src/lib/ai.ts). Shows nothing until a key is added.
  */
 export function AskAi({
   topic,
@@ -14,15 +16,23 @@ export function AskAi({
   placeholder,
   needsQuestion = false,
 }: {
-  topic: "contract" | "deal" | "question";
+  /** "any" finds trade-ups and deals, or answers a question. */
+  topic: "contract" | "deal" | "any";
   data?: unknown;
   placeholder?: string;
   needsQuestion?: boolean;
 }) {
+  const router = useRouter();
+  const { status } = usePrices();
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [error, setError] = useState("");
+
+  const hasKey = ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"].some(
+    (k) => status?.keys[k],
+  );
+  if (!hasKey) return null;
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
@@ -34,9 +44,13 @@ export function AskAi({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, question, data }),
       });
-      const json = (await res.json()) as Answer & { error?: string };
+      const json = (await res.json()) as Answer & {
+        error?: string;
+        url?: string;
+      };
       if (!res.ok) throw new Error(json.error ?? "The AI didn't answer.");
-      setAnswer(json);
+      if (json.url) router.push(json.url);
+      else setAnswer(json);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The AI didn't answer.");
     } finally {

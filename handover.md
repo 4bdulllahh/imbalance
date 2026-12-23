@@ -153,7 +153,7 @@ show the chance and size of a loss, never fake urgency.
 | M31 | Reveal animation for practice and real trade-ups                            | M    | ✅ done |
 | M32 | Deals and My skins in the new style                                         | M    | ✅ done |
 | M33 | Progress: milestones, profit chart, daily pick, reminders in the app        | M    | ✅ done |
-| M34 | AI: hidden without a key, one search box with one                           | S    | todo    |
+| M34 | AI: hidden without a key, one search box with one                           | S    | ✅ done |
 | M35 | Final pass: accessibility, 390 px, security headers, README, screenshots    | M    | todo    |
 
 ## Current state

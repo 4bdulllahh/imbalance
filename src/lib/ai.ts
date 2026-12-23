@@ -19,7 +19,7 @@ const OPENAI_BASE = {
 export const SYSTEM_PROMPT = `You advise a CS2 skin trader inside the Imbalance app.
 Every number in the message was computed by the app and is correct. Never calculate, estimate or
 invent numbers: only quote the ones given. If asked to work something out, say the app does the
-maths and name the page (Trade-ups, Deals, Tracker). Money is in US dollars.
+maths and name the page (Trade-ups, Deals, My skins). Money is in US dollars.
 Answer in plain English, at most 6 short bullet points. Point out risks: outcomes that rarely
 sell, missing prices, trade holds, falling prices, thin profit after fees. Say plainly when
 something does not look worth doing. Do not use em dashes or en dashes.`;
@@ -144,7 +144,7 @@ export async function askAi(
   const picked = pickProvider(file);
   if (!picked)
     throw new Error(
-      "Add a Gemini, Groq or OpenRouter key (API keys button) to use the AI advisor.",
+      "Add a Gemini, Groq or OpenRouter key (menu at the top right, API keys) to use the AI advisor.",
     );
   const { id, key } = picked;
   const model = await chooseModel(id, key);

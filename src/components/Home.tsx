@@ -15,7 +15,6 @@ import { ContractDetail } from "./ContractDetail";
 import { DealCard, DealDetail } from "./Deals";
 import { CountUp } from "./CountUp";
 import { useMoney } from "./Money";
-import { PlainSearch } from "./PlainSearch";
 import { usePrices } from "./Prices";
 import { ProfitChart } from "./Progress";
 import { Setup } from "./Setup";
@@ -47,12 +46,6 @@ export function Home() {
   const [tracker, setTracker] = useState<TrackerData | null>(null);
   const [loads, setLoads] = useState(0);
   const [selected, setSelected] = useState<ScanContract | null>(null);
-  const hasAi =
-    status &&
-    ["GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"].some(
-      (k) => status.keys[k],
-    );
-
   useEffect(() => {
     fetch("/api/tracker")
       .then((r) => r.json() as Promise<TrackerData>)
@@ -93,17 +86,11 @@ export function Home() {
         <PathHome tracker={tracker} onOpen={setSelected} />
       )}
 
-      {hasAi && (
-        <section className="panel space-y-2 p-4">
-          <h2 className="font-semibold">Ask the AI</h2>
-          <PlainSearch />
-          <AskAi
-            topic="question"
-            needsQuestion
-            placeholder="e.g. Which of my skins should I sell first?"
-          />
-        </section>
-      )}
+      <AskAi
+        topic="any"
+        needsQuestion
+        placeholder="Find or ask, e.g. purple trade-ups under 20, or what should I sell first?"
+      />
 
       <Field label="What Home shows" className="ml-auto w-64">
         <HomePicker />
