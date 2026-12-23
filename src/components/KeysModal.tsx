@@ -78,7 +78,7 @@ export function KeysModal() {
     <dialog
       ref={dialog}
       aria-labelledby="keys-title"
-      className="m-auto w-[min(42rem,calc(100%-2rem))] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-text backdrop:bg-black/60"
+      className="modal m-auto w-[min(42rem,calc(100%-2rem))] overflow-hidden rounded-2xl border border-line bg-panel p-0 text-text backdrop:bg-black/60"
     >
       <div className="max-h-[85vh] overflow-y-auto p-5">
         <div className="mb-4 flex items-start justify-between gap-4">

@@ -6,7 +6,8 @@ import { nameColor } from "@/lib/rarity";
 
 /**
  * Centered popup. Native <dialog> gives focus trapping, Esc to close and a backdrop.
- * Mount it to open it; it calls onClose on Esc, the Close button or a backdrop click.
+ * Mount it to open it; it plays a short closing animation, then calls onClose, on Esc, the
+ * Close button or a backdrop click.
  */
 export function Modal({
   title,
@@ -28,19 +29,33 @@ export function Modal({
     d?.showModal();
     return () => d?.close();
   }, []);
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (!closing) return;
+    const t = setTimeout(() => {
+      // Closing before unmounting is what sends keyboard focus back to the opener.
+      ref.current?.close();
+      onClose();
+    }, 150);
+    return () => clearTimeout(t);
+    // onClose is a new function on each parent render; restarting the timer would delay it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closing]);
+  const close = () => setClosing(true);
   const width = { md: "42rem", lg: "64rem", xl: "80rem" }[size];
   return (
     <dialog
       ref={ref}
       aria-labelledby={id}
-      className="m-auto overflow-hidden rounded-2xl border border-line bg-panel p-0 text-text shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      data-closing={closing || undefined}
+      className="modal m-auto overflow-hidden rounded-2xl border border-line bg-panel p-0 text-text shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-sm"
       style={{ width: `min(${width}, calc(100% - 1.5rem))` }}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        close();
       }}
       // A click on the backdrop lands on the dialog itself, not its content.
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && close()}
     >
       <div className="max-h-[88vh] overflow-y-auto p-4 sm:p-5">
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -52,7 +67,7 @@ export function Modal({
               <div className="mt-1 text-sm text-muted">{subtitle}</div>
             )}
           </div>
-          <button className="btn shrink-0" onClick={onClose} autoFocus>
+          <button className="btn shrink-0" onClick={close} autoFocus>
             Close
           </button>
         </div>

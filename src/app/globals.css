@@ -127,12 +127,6 @@ h2 {
       background-position: -50% 0;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .skin-img-loading,
-    .skeleton {
-      animation: none;
-    }
-  }
   .input {
     @apply rounded-xl border border-line bg-bg px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-accent;
   }
@@ -156,5 +150,111 @@ h2 {
   select.input option {
     background: var(--panel);
     color: var(--text);
+  }
+}
+
+/* Motion: quick and soft. Everything here is switched off by "reduce motion" at the end. */
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-primary {
+  transition:
+    transform 0.15s var(--ease),
+    opacity 0.15s;
+}
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sink {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+/* Cards in a list come in one after another. Set --i to the position. */
+.rise {
+  animation: rise 0.4s var(--ease) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+}
+/* A card you can press lifts toward the cursor. */
+.lift {
+  transition:
+    transform 0.2s var(--ease),
+    border-color 0.2s;
+}
+.lift:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+.modal[open] {
+  animation: rise 0.28s var(--ease);
+}
+.modal[open]::backdrop {
+  animation: fade 0.2s ease-out;
+}
+.modal[data-closing] {
+  animation: sink 0.16s ease-in forwards;
+}
+.modal[data-closing]::backdrop {
+  animation: fade-out 0.16s ease-in forwards;
+}
+.pop:popover-open {
+  animation: rise 0.18s var(--ease);
+}
+/* Page changes. The header and bottom bar stay put. */
+.site-header {
+  view-transition-name: site-header;
+}
+.site-tabs {
+  view-transition-name: site-tabs;
+}
+::view-transition-group(site-header),
+::view-transition-group(site-tabs) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(site-header),
+::view-transition-old(site-tabs) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(site-tabs) {
+  animation: none;
+}
+::view-transition-old(.page-out) {
+  animation: fade-out 0.1s ease-in both;
+}
+::view-transition-new(.page-in) {
+  animation: rise 0.3s var(--ease) 0.06s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

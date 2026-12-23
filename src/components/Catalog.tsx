@@ -232,10 +232,14 @@ function CatalogList({ initialQuery }: { initialQuery: string }) {
       )}
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {result?.skins.map((s) => (
-          <li key={s.id}>
+        {result?.skins.map((s, i) => (
+          <li
+            key={s.id}
+            className="rise"
+            style={{ "--i": i } as React.CSSProperties}
+          >
             <button
-              className="panel flex h-full w-full flex-col p-3 text-left hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+              className="panel lift flex h-full w-full flex-col p-3 text-left focus-visible:outline-2 focus-visible:outline-accent"
               style={{
                 borderTopColor: nameColor(s.name, s.rarity),
                 borderTopWidth: 3,
